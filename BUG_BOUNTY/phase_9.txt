@@ -1,0 +1,254 @@
+Phase 9: Analytics, Reporting & Gamification (Hyper-Detailed)
+9.1 Project & User Analytics
+
+✅ Tasks
+
+Frontend
+
+Project Dashboard Tab → Analytics Section
+
+Widgets:
+
+Tasks: Total, Open, In Progress, Done, Overdue
+
+Bugs: Open vs Closed, Average resolution time
+
+Members: Activity counts, contributions, tasks completed, bugs fixed
+
+Feed: Number of posts, reactions, comments
+
+Visualizations:
+
+Bar charts → tasks completed per user
+
+Pie charts → bug status distribution
+
+Line charts → tasks/bugs over time (burndown / burnup)
+
+Heatmaps → active hours/days per user/project
+
+Filters:
+
+Date range (last 7 days, month, custom)
+
+User filter → see individual contributions
+
+Module filter → tasks, bugs, posts, files
+
+User Analytics Tab
+
+Overview of personal contributions: tasks, bugs, posts, comments
+
+Leaderboard comparison with project members
+
+Historical trends: task completion over time, bug fixes per week
+
+Edge Cases:
+
+New projects → show placeholder charts “No data yet”
+
+Inactive users → handle zero contributions gracefully
+
+Deleted tasks/bugs → excluded from analytics but maintain historical trace
+
+Backend
+
+GET /projects/{id}/stats → summary metrics
+
+GET /projects/{id}/activity → timeline of actions
+
+GET /projects/{id}/burndown → bug/task inflow vs outflow chart
+
+GET /projects/{id}/members/stats → contributions per member
+
+GET /users/{id}/stats → personal activity overview
+
+Aggregation pipelines → for large datasets (MongoDB, SQL with analytics queries)
+
+✅ Checklist
+
+ Analytics tab visible only to project members (or role-based visibility)
+
+ Charts dynamic & filterable
+
+ Data updates in real-time or on-demand
+
+ Edge cases handled (new/inactive projects)
+
+9.2 Reporting & Exports
+
+✅ Tasks
+
+Frontend
+
+Export options in dashboard:
+
+CSV → raw data (tasks, bugs, comments)
+
+PDF → summarized project report
+
+Filter by date range, module, or user
+
+Preview before export → optional selection of widgets/metrics
+
+Edge Cases:
+
+Large datasets → progress indicator during generation
+
+Exported PDFs → include charts + tables + contributor list
+
+Backend
+
+GET /projects/{id}/export → export CSV/PDF
+
+GET /projects/{id}/reports → generate detailed reports
+
+Batch processing for large projects
+
+Include all module data → tasks, bugs, posts, files, wiki edits
+
+Maintain export logs → who exported, when, format
+
+✅ Checklist
+
+ All key project metrics exportable
+
+ Large datasets handled efficiently
+
+ Reports reflect historical data accurately
+
+ Access restricted based on role
+
+9.3 Gamification & Engagement
+
+✅ Tasks
+
+Frontend
+
+Points System
+
+Users earn points for:
+
+Completing tasks / fixing bugs
+
+Posting helpful feed updates
+
+Commenting constructively
+
+Uploading files/docs
+
+Display points in profile, project leaderboard
+
+Badges & Achievements
+
+Example badges:
+
+“Bug Squasher” → 10 bugs closed
+
+“Task Master” → 50 tasks completed
+
+“Collaborator” → 20 comments on team posts
+
+“Knowledge Contributor” → 5 wiki edits
+
+Hover shows badge description & criteria
+
+Leaderboards
+
+Project-level → top contributors
+
+Global → across all projects
+
+Filters → daily, weekly, monthly, all-time
+
+Edge Cases:
+
+Deleted tasks/bugs → remove points if retroactive
+
+Badge duplicates → prevent double-counting
+
+Gamification visible only to members with permission
+
+Backend
+
+POST /gamification/rewards → grant badges/points
+
+GET /projects/{id}/leaderboard → top contributors
+
+GET /users/{id}/achievements → earned badges/points
+
+Automated triggers → task completion, bug closure, post reactions
+
+Points & badges stored in audit trail for integrity
+
+✅ Checklist
+
+ Real-time update of points & badges
+
+ Leaderboards dynamic and filterable
+
+ Prevent abuse → e.g., spam comments to earn points
+
+ Role-based visibility for gamification
+
+9.4 Advanced Insights & Recommendations
+
+✅ Tasks
+
+Frontend
+
+Suggest users with low contribution → encourage activity
+
+Highlight delayed tasks or backlog issues
+
+Project health indicators:
+
+% completed vs planned tasks
+
+Average bug resolution time
+
+Engagement score → posts/comments/updates frequency
+
+Backend
+
+Analytics engine → calculate:
+
+Average resolution time per module
+
+Engagement metrics per user/project
+
+Trend analysis → productivity over time
+
+POST /ai/tasks/auto-assign → future AI-based recommendations
+
+POST /ai/bugs/suggest-duplicate → duplicate bug detection
+
+✅ Checklist
+
+ Real-time recommendations displayed in dashboards
+
+ Trends update dynamically
+
+ AI suggestions optional → opt-in per project/user
+
+9.5 Summary of Phase 9 Deliverables
+
+Analytics: Visual dashboards, charts, filters, per-user/project metrics.
+
+Reporting: Export CSV/PDF, historical data, filtered reports.
+
+Gamification: Points, badges, leaderboards, engagement tracking.
+
+Advanced Insights: Productivity trends, task/burndown alerts, AI recommendations.
+
+🔥 After Phase 9, your app is fully feature-complete:
+
+Social features: posts, reactions, comments, connections
+
+Collaboration: tasks, bugs, Kanban, dashboards, chat
+
+Knowledge management: files, wiki, versioning
+
+Notifications & real-time sync
+
+Data-driven insights, reporting, and engagement gamification

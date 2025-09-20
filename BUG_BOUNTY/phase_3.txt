@@ -1,0 +1,258 @@
+Phase 3: Project Workflows
+🐞 1. Bugs (Issue Tracking)
+Backend Tasks
+
+ /api/projects/:id/bugs POST → create bug
+
+Validate: title, description required
+
+Optional: severity, priority, labels, attachments
+
+Default status → Open
+
+ /api/projects/:id/bugs GET → list bugs for project
+
+Filters: status, priority, assignedTo, createdBy, date range
+
+Pagination support
+
+ /api/bugs/:id GET → bug details
+
+ /api/bugs/:id PATCH → update fields (status, description, priority)
+
+ /api/bugs/:id DELETE → delete bug
+
+ /api/bugs/:id/assign → assign to user
+
+ /api/bugs/:id/unassign → remove assignment
+
+ /api/bugs/:id/close → mark as closed
+
+ /api/bugs/:id/reopen → reopen
+
+ /api/bugs/:id/attachments POST → upload files/screenshots
+
+ /api/bugs/:id/history GET → full timeline (status changes, comments, fix uploads)
+
+Frontend Tasks
+
+ Bug List Page (per project)
+
+Table view: ID, Title, Status, Priority, Assignee, Created By, Created At
+
+Filters + search box
+
+Sorting (newest, priority, open first)
+
+ Bug Detail Page
+
+Title, description, attachments, current status
+
+Assignee info (with avatar)
+
+Timeline/history tab → all changes + comments
+
+Action buttons: Assign to me, Change status, Upload fix, Reopen
+
+ Bug Creation Form
+
+Title (required), description (required), labels, severity, attachments
+
+Default status = Open
+
+ Bug Feed Integration
+
+When a bug is posted in feed → clickable link to detail
+
+Testing
+
+ Cannot create bug without title/description
+
+ Closing bug moves it to history
+
+ “Assign to me” only works for project members
+
+ Uploading wrong file type rejects
+
+Edge Cases
+
+ Bug deleted while being viewed → show “Bug no longer exists”
+
+ Two users try to assign same bug → only one succeeds
+
+ Closed bug cannot be edited except reopen
+
+✅ 2. Tasks (General Work Items)
+Backend Tasks
+
+ /api/projects/:id/tasks POST → create task
+
+Fields: title, description, due date, priority, labels, dependencies
+
+ /api/projects/:id/tasks GET → list tasks (filters by status, due, priority)
+
+ /api/tasks/:id GET → task detail
+
+ /api/tasks/:id PATCH → update
+
+ /api/tasks/:id DELETE → delete
+
+ /api/tasks/:id/assign → assign task
+
+ /api/tasks/:id/dependencies POST → add dependencies
+
+ /api/tasks/:id/history GET → timeline of updates
+
+Frontend Tasks
+
+ Task Board (Kanban view)
+
+Columns: To Do, In Progress, Done
+
+Drag & drop tasks between columns
+
+Task cards show title, assignee, priority, due date
+
+ Task List View
+
+Table with filters (assignee, due, priority)
+
+ Task Creation Modal
+
+Title (required), description, due date, priority, dependencies
+
+ Task Detail Drawer
+
+Show description, attachments, comments, activity log
+
+Testing
+
+ Cannot drag a closed task to another column
+
+ Task cannot be assigned outside project
+
+ Dependencies correctly prevent marking done before parent tasks
+
+Edge Cases
+
+ Circular dependencies (A depends on B depends on A) blocked
+
+ Overdue tasks highlighted
+
+ Tasks auto-moved to Done when all subtasks complete
+
+📂 3. Files & Attachments
+Backend Tasks
+
+ /api/files/upload POST → upload file (bug, task, chat, feed)
+
+ /api/files/:id GET → download/view file
+
+ /api/files/:id DELETE → remove file
+
+ /api/files/:id/history GET → version history
+
+Frontend Tasks
+
+ File Uploader Component
+
+Drag & drop + click to select
+
+Progress bar
+
+Show preview for images, file icon otherwise
+
+ File Viewer Component
+
+Modal with preview (image, PDF) or download option
+
+Show version history if file replaced
+
+ Attachments Section (per bug/task/chat)
+
+Thumbnails, download, delete (if owner/admin)
+
+Testing
+
+ Upload size limits enforced
+
+ Non-image file preview handled correctly
+
+ File removed → reference removed from bug/task/chat
+
+Edge Cases
+
+ Two users upload same file name → versioning applied
+
+ File deleted but still referenced in history → show “File removed”
+
+💬 4. Chat & Messaging
+Backend Tasks
+
+ /api/chats/:userId POST → start 1-1 chat
+
+ /api/chats GET → list user’s chats
+
+ /api/chats/:chatId/messages GET → fetch messages (pagination)
+
+ /api/chats/:chatId/messages POST → send message
+
+ /api/chats/:chatId/messages/:id PATCH → edit message
+
+ /api/chats/:chatId/messages/:id DELETE → delete message
+
+ /api/chats/:chatId/files POST → upload file
+
+ /api/chats/:chatId/block POST → block user in chat
+
+Frontend Tasks
+
+ Chat Sidebar
+
+List of recent chats with unread counts
+
+ Chat Window
+
+Messages (scrollable, infinite scroll)
+
+Input box with emoji picker, file upload, send button
+
+Message actions: edit, delete, react
+
+ Unread Notification
+
+Badge count in header
+
+Toast when new message arrives in other chat
+
+ Blocked User Handling
+
+If blocked, input disabled with message “You blocked this user”
+
+Testing
+
+ Messages ordered by time, not insertion
+
+ Offline → queued messages send when online
+
+ Deleted message replaced with “Message deleted” placeholder
+
+Edge Cases
+
+ User leaves company/project → chat history remains but new messages blocked
+
+ Two users typing simultaneously → typing indicators not overlapping
+
+ Upload failed mid-chat → retry mechanism
+
+✅ Phase 3 Completion Criteria
+
+ Bugs: full lifecycle (create → assign → close → reopen → history)
+
+ Tasks: Kanban board, dependencies, drag & drop, history
+
+ Files: upload, preview, versioning, delete, integration with bugs/tasks/chat
+
+ Chat: 1-1 messaging with edit/delete/files/block
+
+ Edge cases covered (deleted items, circular deps, failed uploads, blocked users)

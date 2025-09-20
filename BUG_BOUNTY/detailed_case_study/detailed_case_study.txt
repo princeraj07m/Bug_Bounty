@@ -1,0 +1,308 @@
+Master Feature List
+👤 User & Identity
+
+User registration (email, phone, SSO)
+
+Login & logout
+
+Password reset (email/SMS)
+
+Two-factor authentication (2FA)
+
+Profile creation (name, bio, avatar, skills)
+
+Edit profile
+
+View other users’ profiles
+
+Connection requests (send, accept, reject, cancel)
+
+View connections (list)
+
+Block/unblock user
+
+Privacy settings (public/private profile)
+
+Account deletion/deactivation
+
+User activity stats (posts, bugs fixed, projects joined)
+
+Login history tracking
+
+🏗️ Projects
+
+Create project (title, description, tags)
+
+Project visibility (public/private)
+
+Edit project details
+
+Delete project (with archive option)
+
+Project roles (owner, admin, member, viewer)
+
+Invite users to project
+
+Accept/reject invites
+
+Remove members
+
+Transfer ownership
+
+Project dashboard (summary view)
+
+Project tags/categories
+
+Project timeline view
+
+Pin important updates in project feed
+
+Search within project
+
+📰 Feed & Posts
+
+Project-specific feed
+
+Cross-project personal feed (all projects combined)
+
+Create post (text)
+
+Add media to post (images, video, files)
+
+Post types: bug, task, discussion, update
+
+Edit post (with history tracking)
+
+Delete post (soft delete with log)
+
+React to post (like, emoji)
+
+Comment on post
+
+Reply to comments (threaded)
+
+Share/repost (to connections or projects)
+
+Save/bookmark posts
+
+Search posts by keyword
+
+Filter posts (bug only, task only, etc.)
+
+Report inappropriate posts
+
+🐞 Bug & Task Management
+
+Create bug report (title, details, steps to reproduce)
+
+Add severity/priority labels
+
+Add attachments/screenshots/logs
+
+Assign bug to self/others
+
+Change bug status (open, in progress, fixed, closed)
+
+Reopen bug after closure
+
+Create general task (non-bug)
+
+Add task deadline
+
+Create sub-tasks/checklists
+
+Task dependencies (A must finish before B)
+
+Task assignment
+
+Progress tracking (percent complete)
+
+Export bug/task list (CSV, PDF)
+
+Search bugs/tasks by ID
+
+Filter bugs/tasks (priority, assignee, status)
+
+Bulk actions (close multiple tasks)
+
+💬 Collaboration (Comments & Chat)
+
+Comment under posts/bugs
+
+Edit comment (with history)
+
+Delete comment (soft delete)
+
+Reactions to comments
+
+Mention users with @username
+
+Attach files in comments
+
+Quote/reply to specific comment
+
+Chat system: connections tab
+
+Chat system: unknown users tab
+
+Send text message
+
+Send files (images, docs) in chat
+
+Voice/video call (future feature)
+
+Typing indicators
+
+Read receipts
+
+Block/report in chat
+
+🔔 Notifications
+
+In-app notifications (bell icon)
+
+Email notifications (invites, mentions)
+
+Push notifications (mobile)
+
+Notification categories (invites, comments, reactions, bug updates)
+
+Mark all as read
+
+Snooze notifications
+
+Digest mode (daily, weekly)
+
+Notification preferences (toggle per type)
+
+📂 Files & Attachments
+
+Upload files to posts/bugs
+
+Preview images & videos inline
+
+Preview PDFs/documents inline
+
+Replace/update file (versioning)
+
+Download files
+
+Delete files (with log)
+
+File access history (who viewed/downloaded)
+
+File size limit enforcement
+
+📊 Analytics & Dashboard
+
+Project bug count (open vs closed)
+
+Task completion % progress bar
+
+Active members list
+
+Milestone tracking (releases, deadlines)
+
+Visual timeline (bug inflow/outflow)
+
+Productivity charts (tasks per member)
+
+Search across entire project
+
+Export analytics (CSV, PDF)
+
+Cross-project overview for user
+
+🧭 History & Auditing
+
+Event logging (who did what, when)
+
+Post edit history (diff view)
+
+Comment edit history
+
+Bug status history
+
+Task progress history
+
+File version history
+
+Invite/accept/reject logs
+
+Member join/leave history
+
+Role/permission change history
+
+Deleted content audit (who deleted, when)
+
+Restore/rollback events
+
+Timeline view of events (project activity feed)
+
+Export full history (CSV/PDF)
+
+🔒 Permissions & Security
+
+Role-based access (owner/admin/member/viewer)
+
+Permission to delete posts/comments restricted
+
+Only assignee can mark bug fixed
+
+Only tester/QA can mark bug closed
+
+Company admins override individual permissions
+
+Encrypted file storage
+
+Secure login (2FA, captcha)
+
+Suspicious activity alerts (failed login attempts)
+
+🏢 Companies
+
+Company account registration
+
+Company profile (logo, description, domain)
+
+Add employees (via domain or invite)
+
+Company-wide project creation
+
+Company-only private projects
+
+Cross-project company feed
+
+Employee role management (admin, manager, staff)
+
+Remove employee from company
+
+Transfer company ownership
+
+Company-wide history/audit log
+
+Compliance export (history, data archive)
+
+🚀 Advanced/Future Features
+
+Kanban board view (drag & drop tasks)
+
+Calendar view (deadlines, milestones)
+
+AI duplicate bug detection
+
+AI task categorization & summarization
+
+AI-powered auto-assignment (suggested assignee)
+
+Gamification (badges, leaderboards, XP points)
+
+Public project showcases (like GitHub repo pages)
+
+API integrations (Slack, GitHub, Jira, Notion)
+
+Mobile-first offline mode
+
+Multi-language support
+
+Dark mode/theme customization

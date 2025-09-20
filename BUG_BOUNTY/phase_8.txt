@@ -1,0 +1,272 @@
+Phase 8: Notifications, Reminders, and Real-Time Events (Hyper-Detailed)
+8.1 Notification System (Global & Module-Specific)
+
+✅ Tasks
+
+Frontend
+
+Notification Bell / Icon → shows unread count badge.
+
+Notification Panel (dropdown / modal):
+
+Tabs: All, Unread, Mentions, Actions Required.
+
+Each notification: icon (type), short description, timestamp, related entity link.
+
+Click → navigate to relevant page (task, bug, chat, feed, file, wiki).
+
+Actions within notification:
+
+Mark as read/unread.
+
+Dismiss individual or bulk.
+
+Notification types:
+
+Bug assigned, Bug status changed.
+
+Task assigned, due soon, overdue.
+
+Project invite received.
+
+Mention in comment/chat/wiki.
+
+File uploaded/updated.
+
+Chat message.
+
+Edge cases:
+
+User offline → notifications queue.
+
+Multiple devices → badge counts synced.
+
+Deleted entity → show “Original item removed.”
+
+Private project → notifications only visible to members.
+
+Backend
+
+GET /notifications → fetch notifications.
+
+PATCH /notifications/{id}/read → mark single notification read.
+
+PATCH /notifications/read-all → mark all notifications read.
+
+DELETE /notifications/{id} → dismiss notification.
+
+Real-time push via WebSockets / socket.io / SignalR:
+
+Trigger notifications instantly for assigned tasks, mentions, comments, bug updates.
+
+Queue system for offline users (store in DB + deliver on next login).
+
+✅ Checklist
+
+ All modules emit notifications (Tasks, Bugs, Chat, Files, Wiki, Projects).
+
+ Read/unread status consistent across devices.
+
+ Deleted items handled gracefully.
+
+ Private vs public visibility enforced.
+
+8.2 Reminders & Alerts
+
+✅ Tasks
+
+Frontend
+
+Task & Bug Reminders:
+
+Option to set reminders (1 hour, 1 day, custom).
+
+Reminder UI → bell icon + popup modal.
+
+Snooze / Dismiss options.
+
+Calendar Integration → visualize upcoming deadlines & reminders.
+
+Overdue highlights in dashboard.
+
+Edge cases:
+
+Recurring reminders → daily/weekly/monthly.
+
+User changes timezone → adjust reminder times.
+
+Muted projects → suppress reminders.
+
+Backend
+
+POST /reminders → create reminder.
+
+GET /reminders → list upcoming reminders.
+
+PATCH /reminders/{id} → edit reminder.
+
+DELETE /reminders/{id} → cancel reminder.
+
+Scheduler / Cron jobs to trigger reminders at correct time.
+
+Store timezone per user for accurate timing.
+
+✅ Checklist
+
+ Reminders trigger real-time notifications.
+
+ Respect muted/archived projects.
+
+ Recurring reminders handled properly.
+
+ Timezone conversions accurate.
+
+8.3 Real-Time Events & Sync
+
+✅ Tasks
+
+Frontend
+
+WebSocket/SignalR Integration → real-time updates.
+
+Live updates for:
+
+Chat messages (1:1, group, project).
+
+Task/bug status changes.
+
+Feed posts/reactions/comments.
+
+File upload / wiki edits.
+
+Optimistic UI → immediately reflect changes while awaiting server confirmation.
+
+Connection status indicator (online/offline/reconnecting).
+
+Edge cases:
+
+Network drop → queue events & retry on reconnect.
+
+Conflict resolution → two users updating same task simultaneously.
+
+Rate-limiting updates → avoid UI flooding.
+
+Backend
+
+Event broker / Pub-Sub system:
+
+Emit events for all module actions.
+
+Channels by project, user, global.
+
+GET /events → fetch missed events on reconnect.
+
+Maintain event order for chronological integrity.
+
+Conflict resolution: last-write-wins or merge strategies for simultaneous updates.
+
+✅ Checklist
+
+ Real-time updates for all modules.
+
+ Offline users receive queued updates on reconnect.
+
+ Conflict resolution implemented.
+
+ Rate-limit spikes to prevent server overload.
+
+8.4 Notification Preferences & Settings
+
+✅ Tasks
+
+Frontend
+
+User Settings → Notifications tab:
+
+Toggle per module: Tasks, Bugs, Chat, Feed, Files, Wiki.
+
+Select notification type: Email, In-App, Push (future mobile).
+
+Frequency: Instant, Daily Digest, Weekly Digest.
+
+Edge cases:
+
+User disables all notifications → suppress everything.
+
+Project-level overrides → enforce or respect.
+
+Test notification → preview how it looks.
+
+Backend
+
+PATCH /users/{id}/notification-settings → save preferences.
+
+GET /users/{id}/notification-settings → fetch preferences.
+
+Scheduler to respect digest frequency.
+
+Conditional triggers → skip notifications if user muted project/module.
+
+✅ Checklist
+
+ All notifications respect user preferences.
+
+ Email/push digests accurate.
+
+ Test notifications available.
+
+ Overrides applied correctly.
+
+8.5 Audit & History for Notifications/Events
+
+✅ Tasks
+
+Frontend
+
+History tab in Notifications panel → show all delivered/dismissed events.
+
+Filter by type, module, date, read/unread.
+
+Edge cases:
+
+Deleted tasks/bugs → still show in history as “Removed item.”
+
+Archived projects → events read-only.
+
+Backend
+
+GET /events/history → fetch event history per user/project.
+
+Event logs store: actor, target, timestamp, module, action type.
+
+Immutable storage → cannot be tampered with.
+
+✅ Checklist
+
+ Complete event audit trail per user/project.
+
+ Deleted or archived entities handled gracefully.
+
+ Role-based access applied.
+
+8.6 Summary of Phase 8 Deliverables
+
+Notifications
+
+Module-specific, global, actionable, real-time.
+
+Reminders
+
+Tasks & bugs, recurring, timezone-aware, snoozeable.
+
+Real-Time Events
+
+WebSocket updates for all modules; offline queue & retry.
+
+Notification Preferences
+
+User-configurable, digest options, per-module control.
+
+Audit & History
+
+Full immutability for compliance and debugging.

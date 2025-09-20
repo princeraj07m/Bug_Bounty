@@ -1,0 +1,314 @@
+1. 🧍 Individual Users
+1.1 Registration & Login
+
+User Story
+
+Alice opens the app → chooses Register.
+
+She enters username, email, password.
+
+Verification email sent → Alice confirms.
+
+Alice now logs in.
+
+System Behavior
+
+Create new user profile.
+
+Track registration timestamp.
+
+First login triggers onboarding wizard.
+
+Edge Cases
+
+Email already registered → show “Account exists.”
+
+Weak password → enforce strength.
+
+Verification link expired → resend option.
+
+Wrong password → login blocked after 5 failed attempts.
+
+Login history stored: IP, device, time.
+
+1.2 Profile & Connections
+
+User Story
+
+Alice edits her profile → adds bio “Full-stack dev”, uploads photo.
+
+She searches for Bob.
+
+Sends connection request → Bob receives notification.
+
+Bob accepts → they’re now connected.
+
+Features Covered
+
+Profile view (projects, connections, contributions).
+
+Connection requests: pending, accepted, rejected.
+
+Edge Cases
+
+Sending request to already connected user → blocked.
+
+User blocks another → removes connection automatically.
+
+Profile visibility: private → only connections see details.
+
+Public project contributions visible to all, private ones hidden.
+
+1.3 Social Feed Interactions
+
+User Story
+
+Clara visits Alice’s profile.
+
+Sees Alice fixed “Login bug” in project Food Delivery App (public).
+
+Clara likes 👍, comments “Nice fix!”, and shares post to her connections.
+
+System Behavior
+
+Each post has like, comment, share count.
+
+Feed auto-updates with new reactions.
+
+Edge Cases
+
+Alice sets project to private → Clara can’t see posts anymore.
+
+Duplicate reaction (like twice) → toggles.
+
+Shared post deleted by author → marked as unavailable.
+
+1.4 Chat System
+
+User Story
+
+Alice opens chat → sees two sections:
+
+Connections → Bob (green online).
+
+Unknown → Clara (not connected).
+
+Alice messages Bob: “Check bug #12 please.”
+
+Bob replies with screenshot.
+
+System Behavior
+
+Connected users → unrestricted chat.
+
+Unknown users → messages go to request inbox.
+
+Edge Cases
+
+Blocked users → can’t send messages.
+
+File uploads in chat (image, doc).
+
+Typing indicators + read receipts.
+
+Chat history retained (searchable).
+
+2. 🏗️ Projects
+2.1 Create Project
+
+User Story
+
+Alice creates project → Food Delivery App.
+
+Options: Public / Private.
+
+She sets tags: #food #delivery.
+
+System Behavior
+
+New project created with unique ID.
+
+Owner = Alice.
+
+Public projects searchable, private only by invite.
+
+Edge Cases
+
+Duplicate project name → allowed (unique slug auto-generated).
+
+Changing from public → private removes non-invited users.
+
+Deleting project → confirmation + history archive.
+
+2.2 Inviting Members
+
+User Story
+
+Alice invites Bob (developer) & Clara (tester).
+
+Bob sees invite in notifications → Accepts.
+
+Clara rejects → Reason logged.
+
+API Workflow
+
+POST /project/invite → send invite.
+
+GET /project/invites → view invites.
+
+POST /project/accept or /reject.
+
+Edge Cases
+
+User already in project → block invite.
+
+Invite expired after 7 days.
+
+Reject reason stored (optional).
+
+2.3 Bug Posting
+
+User Story
+
+Clara posts bug → “Checkout crashes on UPI.”
+
+Bug enters Feed + Bug List.
+
+Alice reacts 👍 “Important.”
+
+Edge Cases
+
+Duplicate bug detected (AI suggestion).
+
+Bug without details → validation error.
+
+Attachments missing → system warns but allows.
+
+2.4 Assigning & Fixing Bugs
+
+User Story
+
+Bob sees bug → clicks Assign to me.
+
+Status auto-updates: In Progress.
+
+Bob uploads screenshot of fix.
+
+Marks status → Done.
+
+Edge Cases
+
+Two users assign simultaneously → first wins, second blocked.
+
+Bob forgets attachment → system allows but logs empty fix.
+
+Bug marked Done but reopened → cycle tracked.
+
+2.5 Verification & History
+
+User Story
+
+Clara tests fix.
+
+Adds comment: “Works now ✅.”
+
+Status auto-moves to Closed.
+
+Bug moves from Feed → Project History Tab.
+
+Edge Cases
+
+Clara disagrees → reopens bug.
+
+Alice overrides → closes manually.
+
+History tab shows full lifecycle (with diffs).
+
+3. 🏢 Companies
+3.1 Company Registration
+
+User Story
+
+ACME Corp registers company account.
+
+Adds logo, description, domain.
+
+Admin invites 10 employees.
+
+System Behavior
+
+Company profile created.
+
+Employees linked via domain (@acme.com).
+
+Edge Cases
+
+Employee joins but wrong domain → pending until approved.
+
+Multiple admins → role-based management.
+
+Company deletion requires all employees removed.
+
+3.2 Company Projects
+
+User Story
+
+ACME Corp creates internal project → “Payroll System.”
+
+Adds employees: Alice (Dev), Bob (Tester), Clara (PM).
+
+Project feed only visible to company members.
+
+Edge Cases
+
+External users can’t see private company projects.
+
+Employees leaving company auto-removed from projects.
+
+Project handover when admin leaves company.
+
+3.3 Company Workflow
+
+User Story
+
+Clara (PM) posts Task → Design login page.
+
+Bob comments with design link.
+
+Alice implements & attaches code snippet.
+
+Task marked complete → added to Company history log.
+
+Edge Cases
+
+Multiple tasks depend on each other (dependencies enforced).
+
+Deadline missed → flagged in dashboard.
+
+Company-wide feed shows cross-project activity.
+
+4. 🧭 Global History Tracking
+
+Every action → logged as event (actor, action, target, timestamp).
+
+Examples:
+
+[2025-09-19 10:15] Alice invited Bob to Project #45.
+
+[2025-09-19 10:17] Bob accepted invite.
+
+[2025-09-19 11:00] Clara created Bug #101 (Checkout crash).
+
+[2025-09-19 11:05] Bob assigned bug to self.
+
+[2025-09-19 11:20] Bob changed status: In Progress → Done.
+
+[2025-09-19 11:30] Clara closed bug.
+
+Edge Cases
+
+Deleted events → archived, not erased.
+
+History filters: per project, per user, per company.
+
+Exportable to PDF/Excel.

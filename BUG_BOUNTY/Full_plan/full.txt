@@ -1,0 +1,475 @@
+1. Global assumptions & primitives
+
+Base URL: https://api.app.com/v1 (use endpoints from your master catalog).
+
+Auth: JWT access + refresh tokens. Optional 2FA.
+
+Real-time: WebSockets (Socket.io / similar) for live feed updates, chat, typing indicators. Fallback to polling where needed.
+
+Events: Every user action emits an immutable event stored in Event Store / Activity Log (actor, action, target, metadata, timestamp).
+
+Audit: All writes create audit records (who, when, old_value, new_value). Soft deletes used; hard delete only via admin/archive flows.
+
+Permissions: Role-based checks at API + UI layers. Project-level roles override global roles where applicable.
+
+Privacy: Projects have visibility: public, private, invite_only. Public posts visible outside org; private posts restricted.
+
+2. High-level user journeys (entry → active usage)
+2.1 New user onboarding
+
+User visits sign-up page → POST /auth/register.
+
+System sends verification email (POST /auth/verify-email flow).
+
+After verification, user logs in → POST /auth/login.
+
+First-login wizard: choose avatar, skills, optionally connect SSO, invite colleagues.
+
+System suggests projects to join (based on tags/skills) — GET /projects?tags=....
+
+User completes profile; onboarding events logged to activity stream.
+
+System tasks/background jobs
+
+Send welcome email (async worker).
+
+Create initial activity entries (event store).
+
+Populate suggested projects via search index.
+
+2.2 Returning user / daily flow
+
+Landing page: consolidated Global Feed (GET /feed/global) — mix of project posts, mentions, assigned bug updates.
+
+Sidebar: Projects list, Notifications (GET /notifications), Chats (GET /chats).
+
+Topbar: Quick-create (post/bug/task), global search (GET /search/*), user menu.
+
+3. Project lifecycle flows
+3.1 Create project
+
+Owner clicks “Create project” → form POST POST /projects.
+
+System creates project record, slug, default settings, activity log entry.
+
+Owner invited members or posts project link for public access.
+
+Edge behaviors
+
+If name exists, system creates unique slug or suggests alternatives.
+
+If created as private, prepopulates no public visibility.
+
+3.2 Invite & membership
+
+Owner POST /projects/{id}/invite multiple invites (emails, usernames).
+
+Invitees get notifications + email with accept/reject link. Invites expire (configurable, e.g., 7 days).
+
+Accept: POST /projects/{id}/invites/{iid}/accept → member record created, activity logged.
+
+Reject: POST /projects/{id}/invites/{iid}/reject → log reason optional.
+
+Company multiple invites
+
+Company admins can bulk-invite via CSV POST /companies/{id}/employees or SSO domain auto-approve.
+
+3.3 Member roles & permissions
+
+Roles: owner, admin, member, viewer.
+
+Role changes via PATCH /projects/{id}/members/{uid} with audit log.
+
+Permission checks enforced on every action: create post, edit post, change bug status, archive, invite, export.
+
+4. Feed, posts, and social interactions
+4.1 Create post (bug/task/discussion/update)
+
+UI: composer with type selector.
+
+API: POST /feed or POST /projects/{id}/feed (project-scoped). Payload includes type, title, body, tags, attachments.
+
+System stores post, generates event, and updates search index.
+
+4.2 Reactions, comments, shares
+
+Reaction toggle POST /feed/{postId}/react, DELETE to remove; reaction counts updated real-time.
+
+Comment flows: create POST /feed/{postId}/comments, get GET /feed/{postId}/comments. Threading allowed via parent_comment_id.
+
+Shares create a lightweight share record referencing original. If original deleted, share shows “unavailable”.
+
+4.3 Pinning & reporting
+
+Pin POST /feed/{postId}/pin (admins only) — pinned flag and activity log.
+
+Report POST /feed/{postId}/report → moderation queue GET /moderation/review.
+
+5. Bugs & tasks — full lifecycle
+5.1 Create bug
+
+UI: structured bug form (title, description, steps, severity, priority, attachments, reproducible flag).
+
+API: POST /projects/{id}/bugs.
+
+System: creates bug, assigns unique ID, indexes for search, notifies watchers & project admins.
+
+5.2 Claim, assign, work
+
+POST /bugs/{id}/assign to self or others. First-come-first-serve; concurrent assign attempts handled with optimistic locking; if conflict, API returns 409 with latest state.
+
+Status workflow: open → in_progress → review → fixed → closed. Each status change via PATCH /bugs/{id} triggers event log and targeted notifications.
+
+5.3 Attachments & proof of fix
+
+Upload POST /bugs/{id}/attachments. System accepts images, logs, and creates thumbnails/previews.
+
+When developer marks fixed, they attach evidence (screenshot, link to commit). Evidence optional but flag “fix_evidence_present` recommended. If missing, QA gets prompted.
+
+5.4 Verification & closure
+
+QA tests and leaves comment; can POST /bugs/{id}/reopen if not fixed.
+
+When closed, bug moves from active feed view to Project History feed (GET /projects/{id}/history shows lifecycle).
+
+5.5 Advanced task features
+
+Tasks have due dates (POST /tasks/{id}/due-date), subtasks, percent completion, and dependencies.
+
+Dependencies managed via POST /tasks/{id}/dependencies. System prevents marking a task complete if blockers remain (unless admin override).
+
+5.6 Edge & failure cases
+
+Duplicate detection: POST /ai/bugs/suggest-duplicate returns candidate matches; user can merge bugs; merging creates a merge event and redirects references.
+
+Re-assign conflicts resolved with locking + audit trail.
+
+Attachments exceeding size yield 413; partial-upload resume supported via chunked upload endpoint (implement as /files/upload?chunk=...).
+
+6. Chat & messaging system
+6.1 Two sections
+
+Connections tab: 1:1 and group chats with accepted connections; messages delivered real-time.
+
+Unknown tab: messages from non-connection go into a request inbox; recipient can accept/block/report.
+
+6.2 Messaging flows
+
+Start chat POST /chats/{userId} creates chat session.
+
+Send message POST /chats/{chatId}/messages (text, attachments). Messages show typing indicator and read receipts.
+
+Edit/delete messages allowed within policy windows; edits create edit history.
+
+6.3 Files and moderation
+
+Files in chat stored with limited retention unless saved to project. Moderation tools to scan for malware; block/report flows.
+
+7. Notifications, digests & delivery
+7.1 Real-time vs buffered
+
+Real-time in-app notifications via socket events.
+
+Email/push sent asynchronously via worker queues.
+
+Digest options: daily/weekly with configurable content (top mentions, assigned bugs).
+
+7.2 Notification types & triggers
+
+Project invite, mention, assignment, status change, new comment, reaction, system announcement.
+
+APIs: GET /notifications, PATCH /notifications/{id}/read, PATCH /notifications/read-all.
+
+7.3 Delivery tracking
+
+Notification records maintain created_at, delivered_at, read_at, delivery_channel, delivery_status. Retries on failure.
+
+8. Files, attachments & versioning
+8.1 Upload & store
+
+Central file service POST /files/upload. Files stored on object storage with secure URLs.
+
+Metadata persisted: uploader, size, mime, checksum, versions.
+
+8.2 Versioning & diff
+
+Replacing a file creates a new version; GET /files/{id}/history lists versions. Files can be diffed (GET /files/{id}/diff) if textual.
+
+8.3 Access & retention
+
+File access logs stored (who downloaded/viewed). Data retention policies configurable per project/company.
+
+9. Search, discovery & indexing
+
+Search API endpoints: users, projects, bugs, tasks, files.
+
+System maintains inverted index (ElasticSearch / OpenSearch) updated on events.
+
+Advanced filters: tags, skills, severity, status, date ranges.
+
+10. Teams, companies & org flows
+10.1 Company creation & management
+
+Admin POST /companies creates company profile. Domain-based invitation auto-join optional.
+
+Company admin adds employees POST /companies/{id}/employees. Employee roles: admin/manager/staff.
+
+10.2 Company projects & permissions
+
+Projects can be scoped to company (company-only visibility).
+
+When employee leaves org, auto-remove from company projects; ownership transfer flows triggered if owner departs.
+
+10.3 Company-wide audit & compliance
+
+Audit endpoint GET /audit/logs returns org-wide events. Exportable for compliance.
+
+11. Dashboards & analytics
+11.1 Project dashboard
+
+Aggregated metrics: open vs closed bugs, tasks due, active contributors, milestone progress. GET /projects/{id}/stats.
+
+Visual charts: burndown, velocity, top reporters, mean time to resolution.
+
+11.2 Company & personal dashboards
+
+Company-level KPIs GET /companies/{id}/stats. User engagement/retention metrics GET /analytics/users/*.
+
+11.3 Snapshots & historical
+
+Daily project snapshots stored to enable historical trend graphs and comparisons.
+
+12. History, audit, and time-travel
+12.1 Event-based timeline
+
+Every CRUD action emits event persisted in activity log. Timeline available per project/user/bug via GET /projects/{id}/history etc.
+
+12.2 Version diffs & rollback
+
+Post/comment edit history accessible with diffs. Admins (or owners) can roll back content; rollback creates new event to preserve immutability.
+
+12.3 Exports
+
+Full history export via GET /projects/{id}/export (CSV/PDF/JSON) for legal/compliance needs.
+
+13. Integrations & automation
+13.1 External integration flows
+
+OAuth/connect for GitHub, GitLab, Slack, Figma, Drive.
+
+Webhooks configurable POST /integrations/webhooks for event subscriptions.
+
+On code push or PR merged: create/close bug mapping from commit messages (webhook handler).
+
+13.2 Automation & workflows
+
+Automations: on bug created with label security → auto-assign to security team; implemented via rule engine listening to event stream.
+
+14. AI features & suggestions
+14.1 Duplicate detection & prioritization
+
+POST /ai/bugs/suggest-duplicate returns ranked matches.
+
+POST /ai/bugs/auto-priority suggests priority/severity based on description and history.
+
+14.2 Auto-assignment & summaries
+
+AI suggests assignee(s) using past contributions, expertise (skills), and workload. POST /ai/tasks/auto-assign.
+
+Feed summarization POST /ai/feed/summary produces digestible summaries for managers.
+
+Privacy note: models run in a controlled environment; PII handling policies apply.
+
+15. Marketplace, extensions & templates
+15.1 App marketplace flows
+
+Browse apps GET /marketplace/apps. Install via POST /marketplace/apps/{id}/install into project.
+
+Apps follow secure OAuth patterns and requested scopes audited.
+
+15.2 Templates & onboarding
+
+Project templates export/import POST /marketplace/templates/{id}/use.
+
+16. Moderate, report & safety flows
+16.1 Reporting
+
+Users report content POST /report/post/{id} etc. Reports enter moderator queue GET /moderation/review.
+
+Moderators take actions: warn, suspend user, remove content; action logged.
+
+16.2 Escalation & appeals
+
+Suspended users can appeal; appeals logged and routed to higher admin.
+
+17. Archival, archive restore & deletion policy
+17.1 Archival
+
+Projects, bugs, tasks can be archived (POST /projects/{id}/archive). Archived items removed from active feeds but preserved in archive search and exports.
+
+17.2 Restore
+
+POST /projects/{id}/unarchive restores. Restore action creates audit entry.
+
+17.3 Deletion
+
+Soft-delete by default; hard delete only via admin and after retention window. Deletion events are recorded in audit logs.
+
+18. Billing, subscriptions & premium flows
+18.1 Subscription management
+
+Users/orgs subscribe POST /billing/subscribe; invoices available GET /billing/invoices.
+
+Feature gating: premium features (AI, export limits, marketplace paid apps) enabled per plan.
+
+18.2 Trial & upgrade path
+
+Free trial planners; system notifies nearing trial end (notifications + email).
+
+19. Security & compliance flows
+19.1 Authentication & sessions
+
+POST /auth/2fa/setup, session listing GET /auth/sessions with device metadata. Admins can revoke sessions.
+
+19.2 Rate limiting & throttling
+
+API rate limits per user/org with headers; abusive patterns auto-throttled.
+
+19.3 Data protection
+
+Encryption at rest & transit; credentials hashed with argon2/bcrypt. PII access restricted to authorized roles; access logged.
+
+20. Admin & platform operations
+20.1 Admin dashboards
+
+Global activity stream, moderation queue, billing view, integration status.
+
+20.2 Platform announcements
+
+Admins create POST /announcements to broadcast to users/orgs.
+
+20.3 System health & maintenance
+
+Background jobs monitor queue lengths, storage usage; alerting to ops team.
+
+21. Failure modes, retries & recovery
+21.1 Transient failures
+
+Workers retry with exponential backoff for email, push, webhooks. Idempotency keys for retry-safe operations.
+
+21.2 Long-running tasks
+
+Exports, AI inference, large imports done via background jobs; client polls job status GET /jobs/{jobId}.
+
+21.3 Conflict & consistency
+
+Use optimistic locking (last_modified / version) for concurrent edits; return 409 with current state to client for merge UI.
+
+22. Examples — three concrete end-to-end scenarios
+22.1 Alice creates a bug and closure (detailed timeline)
+
+POST /auth/login (Alice) → receive token.
+
+POST /projects create Food Delivery App (private).
+
+POST /projects/{id}/invite Bob, Clara.
+
+Clara accepts via POST /projects/{id}/invites/{iid}/accept.
+
+Clara POST /projects/{id}/bugs with reproductions + screenshot. Event logged.
+
+System notify: sends notification to project admins & watchers.
+
+Bob sees bug in project feed (GET /projects/{id}/feed) and clicks POST /bugs/{id}/assign (assign to self).
+
+PATCH /bugs/{id} set status to in_progress. Event logged + notification to watchers.
+
+Bob uploads fix POST /bugs/{id}/attachments and PATCH /bugs/{id} set status fixed.
+
+Clara runs tests, posts comment POST /feed/{postId}/comments “verified” and POST /bugs/{id}/close.
+
+System archives into project history and updates analytics. Exportable via GET /projects/{id}/export.
+
+22.2 Company onboarding & SSO
+
+Company admin POST /companies.
+
+Bulk add employees POST /companies/{id}/employees via CSV. System sends invites.
+
+SSO configured via POST /integrations/{provider}/connect. Domain users auto-approved.
+
+Company admin creates internal-only project; roles assigned. Data isolation enforced.
+
+22.3 Moderator handling abuse
+
+User reports a comment POST /report/comment/{id}.
+
+Moderator sees entry in GET /moderation/review.
+
+Moderator reviews, removes comment DELETE /comments/{id} and suspends user PATCH /users/{id} set is_active=false. Appeal is tracked.
+
+23. Data & API mapping cheat-sheet (how flows map to endpoints)
+
+Auth & profile: /auth/*, /users/*
+
+Projects & membership: /projects/*, /projects/{id}/invite, /projects/{id}/members/*
+
+Feed & posts: /feed*, /feed/{id}/comments, /feed/{id}/react
+
+Bugs/Tasks: /projects/{id}/bugs, /bugs/{id}, /tasks/{id}, /tasks/{id}/dependencies
+
+Attachments: /files/*, /bugs/{id}/attachments
+
+Chat: /chats/*, /chats/{id}/messages
+
+Notifications: /notifications
+
+Search: /search/*
+
+Integrations: /integrations/*, /integrations/webhooks
+
+AI: /ai/*
+
+Admin/Moderation: /moderation/*, /report/*
+
+Analytics/Export: /projects/{id}/stats, /projects/{id}/export
+
+24. Implementation notes & priorities (suggested roadmap)
+
+MVP (Phase 1): Auth, Users, Projects, Project Feed (posts + comments + reactions), Basic Bug create/assign/close, Notifications, Basic Search.
+
+Phase 2: Chat (connections/unknowns), File uploads, Task features, Member roles, Project history logging, Exports.
+
+Phase 3: Company accounts, Calendar, Kanban, Analytics dashboards, Integrations (GitHub/Slack).
+
+Phase 4: AI features (duplicate detection, auto-assign), Marketplace, Gamification, Advanced audit/compliance.
+
+Ops & Security: Add SSO, 2FA, rate limiting, encryption, backup/restore, compliance exports during phases 1–3 in parallel.
+
+25. Quick reference: guaranteed behaviors for reliability & UX
+
+Idempotency on POST actions with idempotency keys (file uploads, assignments).
+
+Optimistic UI: update feed client-side then reconcile after server confirmation.
+
+Conflict resolution UI: present diffs and merge options when server 409 occurs.
+
+Accessible UIs: keyboard navigation, ARIA labels for critical flows.
+
+Telemetry: capture user flows to improve UX and detect drop-offs.
+
+26. Final checklist for product handoff (what to deliver)
+
+Complete API spec with request/response schemas and error codes.
+
+DB schema (normalized) and Event Store spec.
+
+UI wireframes for major screens + mobile variations.
+
+Auth & security policy doc.
+
+Background jobs & retry logic design.
+
+Monitoring & SLOs (uptime, worker queue lengths).
+
+Test matrix and edge-case scenarios (we can expand into 500+ granular edge cases next).

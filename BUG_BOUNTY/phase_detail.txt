@@ -1,0 +1,393 @@
+9 major phases:
+
+Phase 1 – User Onboarding & Authentication
+
+Registration, login, 2FA, profile setup, email verification.
+
+Phase 2 – Connections & Social Graph
+
+Friend requests, connections, blocking/unblocking, user activity feed.
+
+Phase 3 – Project Management Core
+
+Create projects, invite members, assign roles, project feed.
+
+Phase 4 – Posts, Feed & Comments
+
+Global and project feeds, likes, reactions, comments, sharing.
+
+Phase 5 – Chat & Messaging
+
+1:1 chat, group chat, project chat, media attachments, search, notifications.
+
+Phase 6 – Advanced Collaboration & Workflow Features
+
+Tasks, Kanban boards, bug linking, dashboards, calendar/timeline views.
+
+Phase 7 – Files, Documents & Knowledge Base
+
+File storage, versioning, wiki, linking to tasks/bugs, permissions, search.
+
+Phase 8 – Notifications, Reminders & Real-Time Events
+
+Push notifications, reminders, real-time updates, user preferences, audit logs.
+
+Phase 9 – Analytics, Reporting & Gamification ( optional)
+
+User/project metrics, reports, export, badges, points, leaderboards, engagement tracking.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+:::::::::::::::::::::::::::::::::::::::EXTRA GYAAN IF YOU NEED :::::::::::::::::::::::::::::::::::::
+
+
+“Social Collaboration & Workflow Platform”
+I. Overview
+
+Goal: Build a unified platform combining social interaction, project management, collaboration, knowledge sharing, real-time communication, and analytics.
+
+Core Modules:
+
+Users & Authentication
+
+Connections & Social Graph
+
+Projects & Roles
+
+Feed & Posts
+
+Chat & Messaging
+
+Tasks, Kanban, Bugs, Workflows
+
+Files & Knowledge Base
+
+Notifications, Reminders, Real-Time Events
+
+Analytics, Reporting & Gamification
+
+Platforms: Web app (Angular + Bootstrap), RESTful APIs + WebSockets.
+
+II. Phase-by-Phase Roadmap
+Phase 1: User Onboarding & Authentication
+
+Frontend:
+
+Registration, login, 2FA, email verification
+
+Profile setup: photo, bio, skills, contact
+
+Password reset, account deactivation
+
+Backend APIs:
+
+POST /auth/register, /login, /logout, /refresh
+
+POST /auth/forgot-password, /reset-password
+
+POST /auth/verify-email, /verify-2fa
+
+Edge Cases / Checklist:
+
+Invalid credentials → show error
+
+Expired tokens → prompt login
+
+Email/username duplicates → validation messages
+
+Account deactivation → soft delete & audit
+
+Phase 2: Connections & Social Graph
+
+Frontend:
+
+Send/accept/reject/cancel requests
+
+View connections, block/unblock users
+
+Connection activity feed
+
+Backend APIs:
+
+POST /connections/request
+
+POST /connections/{id}/accept, /reject, /cancel
+
+GET /connections, /pending
+
+POST /users/{id}/block
+
+Checklist:
+
+Request notifications delivered in real-time
+
+Private users hidden from search when blocked
+
+Activity feeds update dynamically
+
+Phase 3: Project Management Core
+
+Frontend:
+
+Create public/private projects
+
+Invite members, assign roles
+
+Project feed with posts, tasks, and bugs
+
+Project member list, permissions
+
+Backend APIs:
+
+POST /projects → create
+
+GET /projects, /projects/{id} → list/details
+
+POST /projects/{id}/invite → invite member
+
+PATCH /projects/{id}/members/{uid} → update role
+
+Checklist:
+
+Role-based permissions enforced
+
+Public/private projects handled correctly
+
+Invite flow handles accept/reject gracefully
+
+Phase 4: Posts, Feed & Comments
+
+Frontend:
+
+Global feed & project feed
+
+Create/edit/delete posts
+
+Reactions, comments, shares, pin/unpin posts
+
+Comment edit history
+
+Backend APIs:
+
+GET /feed/global, /feed/project/{id}
+
+POST /feed → create
+
+PATCH /feed/{postId} → edit
+
+POST /feed/{postId}/react, /share, /pin
+
+POST /feed/{postId}/comments, PATCH /comments/{id}
+
+Checklist:
+
+Reaction counts update in real-time
+
+Deleted posts/comments handled gracefully
+
+Edge cases: multiple reactions, duplicate shares
+
+Phase 5: Chat & Messaging
+
+Frontend:
+
+1:1 chat, group chat, project chat
+
+Media attachments, file sharing in chat
+
+Edit/delete messages, search messages
+
+Online/offline presence indicators
+
+Backend APIs:
+
+POST /chats/{userId} → start chat
+
+GET /chats, /chats/{chatId}/messages
+
+POST /chats/{chatId}/messages
+
+POST /chats/{chatId}/files
+
+WebSocket endpoints for real-time sync
+
+Checklist:
+
+Handle message queue for offline users
+
+Edit history and deletion reflected in all devices
+
+Rate-limit spam messages
+
+Phase 6: Tasks, Kanban, Bugs & Dashboards
+
+Frontend:
+
+Tasks: create, assign, set dependencies
+
+Bugs: create, assign, status update, close/reopen
+
+Kanban board, calendar view, burndown charts
+
+Dashboard: project metrics, member contributions
+
+Backend APIs:
+
+POST /projects/{id}/tasks, /bugs
+
+PATCH /tasks/{id}, /bugs/{id}
+
+GET /projects/{id}/kanban, /calendar, /stats
+
+POST /ai/tasks/auto-assign → future AI support
+
+Checklist:
+
+Status updates reflect in real-time feed & notifications
+
+Dependencies handled correctly
+
+Edge cases: circular dependencies, task reassignment
+
+Phase 7: Files & Knowledge Base
+
+Frontend:
+
+File manager (folders, previews, drag & drop)
+
+Versioning, restore old versions
+
+Wiki pages: collaborative editing, markdown + WYSIWYG
+
+Link files/docs to tasks/bugs/chat/wiki
+
+Backend APIs:
+
+POST /files/upload
+
+GET /files/{id}, /files/{id}/history
+
+POST /projects/{id}/wiki → create page
+
+PATCH /wiki/{id} → update
+
+POST /tasks/{id}/files, /bugs/{id}/files
+
+Checklist:
+
+Permissions enforced per file/wiki page
+
+Deleted files/docs show placeholder
+
+Real-time collaborative edits handled
+
+Audit logs for all file/wiki changes
+
+Phase 8: Notifications, Reminders & Real-Time Events
+
+Frontend:
+
+Notification panel → read/unread, dismiss
+
+Task/bug reminders, snooze, recurring
+
+Real-time events for all modules
+
+Notification preferences
+
+Backend APIs:
+
+GET /notifications, PATCH /notifications/{id}/read
+
+POST /reminders, PATCH /reminders/{id}
+
+WebSocket events → project/user channels
+
+Audit log: GET /events/history
+
+Checklist:
+
+Offline users receive queued notifications/events
+
+Expired links, deleted items handled
+
+Role-based visibility enforced
+
+Phase 9: Analytics, Reporting & Gamification
+
+Frontend:
+
+Project dashboards → charts, heatmaps, trends
+
+Export CSV/PDF reports, filtered by date/user/module
+
+Gamification: points, badges, leaderboards
+
+Recommendations: task reminders, low activity alerts
+
+Backend APIs:
+
+GET /projects/{id}/stats, /burndown, /members/stats
+
+GET /projects/{id}/export
+
+POST /gamification/rewards
+
+AI suggestion endpoints (future)
+
+Checklist:
+
+Real-time updates for dashboards & leaderboards
+
+Prevent gamification abuse
+
+Historical data preserved for analytics & compliance
+
+III. Cross-Phase Edge Cases & Notes
+
+Offline & Sync: All modules queue offline actions and sync when online.
+
+Role & Permissions: Enforced globally (project-level, company-level, module-level).
+
+Deleted Entities: Show placeholders, maintain audit trails.
+
+Notifications & Real-Time: Ensure consistency across multiple devices.
+
+Security: JWT authentication, 2FA, role-based access, signed URLs for files.
+
+Performance: Pagination for feeds, tasks, bugs; lazy loading for large datasets; caching for dashboards.
+
+Scalability: Pub/Sub or message broker for real-time events; separate service layers for chat, analytics, AI.
+
+IV. Deliverables / Milestones
+
+Phase 1–2 → User auth, profile, connections (basic app framework)
+
+Phase 3–4 → Project management + feed/comments (collaboration core)
+
+Phase 5 → Chat & messaging (real-time interaction)
+
+Phase 6 → Tasks, Kanban, bugs, dashboards (workflow automation)
+
+Phase 7 → Files & wiki (knowledge management)
+
+Phase 8 → Notifications & reminders (real-time awareness)
+
+Phase 9 → Analytics & gamification (insights & engagement)
+
+Cross-phase → Edge case handling, security, offline sync, audit logs

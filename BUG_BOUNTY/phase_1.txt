@@ -1,0 +1,322 @@
+Phase 1: Core Foundations (Identity + Structure)
+1. User Authentication & Accounts
+Backend Tasks
+
+ Set up /api/auth/signup
+
+Input validation: email, password (length, strength)
+
+Hash password (bcrypt/argon2)
+
+Store user in DB
+
+Generate verification token
+
+Send verification email (queue + template)
+
+ Set up /api/auth/login
+
+Validate credentials
+
+Generate JWT access + refresh tokens
+
+Handle login from multiple devices
+
+ Set up /api/auth/logout
+
+Invalidate refresh token
+
+Clear sessions from DB
+
+ Set up /api/auth/refresh
+
+Rotate refresh tokens securely
+
+Blacklist old tokens
+
+ /api/auth/forgot-password
+
+Generate reset token (expires in 15 min)
+
+Send email with reset link
+
+ /api/auth/reset-password
+
+Validate reset token
+
+Save new hashed password
+
+Invalidate token
+
+ /api/auth/verify-email
+
+Activate user account
+
+Handle expired or invalid token gracefully
+
+ Rate limiting: login/signup endpoints
+
+ Security: CSRF/XSS checks, brute-force lockout
+
+Frontend Tasks (Angular + Bootstrap)
+
+ Signup Page
+
+Email, password, confirm password inputs
+
+Live validation (strength, mismatch)
+
+Error display (e.g., “email already in use”)
+
+Success: redirect to “verify your email” page
+
+ Login Page
+
+Email, password fields
+
+“Remember me” checkbox (persist token in localStorage/sessionStorage)
+
+Show errors (“invalid credentials”)
+
+Success: redirect to dashboard
+
+ Forgot Password Page
+
+Email field with validation
+
+Show “reset email sent” confirmation
+
+ Reset Password Page
+
+New password, confirm password
+
+Handle expired/invalid token error
+
+Success: redirect to login
+
+ Verify Email Page
+
+Handle “verification success” and “link expired” states
+
+ Header (Global)
+
+Logged-in state: show avatar, dropdown (Profile, Logout)
+
+Logged-out state: show Login/Signup buttons
+
+Testing Tasks
+
+ Unit tests for auth services (password hash, token generation)
+
+ Integration tests:
+
+Signup → verify email → login → refresh → logout
+
+Forgot/reset password flow
+
+Invalid credentials handling
+
+ UI tests with Cypress/Playwright:
+
+Signup flow works end-to-end
+
+Error messages visible
+
+Redirects function
+
+Docs & Edge Cases
+
+ Document API endpoints (Swagger/OpenAPI)
+
+ Define password rules clearly
+
+ Edge cases:
+
+User tries to login without verifying email
+
+Password reset token expired
+
+Multiple simultaneous logins (allow/disallow?)
+
+2. User Profiles & Roles
+Backend Tasks
+
+ /api/users/me → return profile (id, name, email, avatar, role)
+
+ /api/users/:id → fetch another user (public info only)
+
+ /api/users/update → update profile (name, avatar, bio)
+
+ /api/users/change-password → password change while logged in
+
+ Role field: admin, user, superadmin
+
+ Admin APIs for banning/suspending user
+
+Frontend Tasks
+
+ Profile Page:
+
+Editable name, bio, avatar upload (preview before save)
+
+Change password form
+
+Show role badges (e.g., “Admin”)
+
+ Avatar Upload Flow:
+
+File input with validation (size, type)
+
+Show loading indicator during upload
+
+Error state if upload fails
+
+ Admin Panel (basic at this stage)
+
+List of users
+
+Ability to suspend/ban user
+
+Testing Tasks
+
+ Unit: profile update validation (max bio length, avatar type)
+
+ Integration: user updates profile → reflected in DB
+
+ E2E: profile update visible across devices
+
+Docs & Edge Cases
+
+ Document role capabilities (who can do what)
+
+ Edge:
+
+User tries to upload 20MB avatar
+
+Bio too long
+
+Unauthorized role change attempt
+
+3. Organizations & Projects
+Backend Tasks
+
+ /api/orgs/create
+
+Input: name, description, logo
+
+Owner = creator
+
+ /api/orgs/:id → get org details
+
+ /api/orgs/:id/update → update info (admins only)
+
+ /api/orgs/:id/members → list members + roles
+
+ /api/orgs/:id/invite
+
+Email/username invite
+
+Invitation tokens
+
+Status: pending/accepted/rejected
+
+ /api/projects/create
+
+Belongs to org (or solo if no org)
+
+Fields: name, description, visibility (public/private)
+
+ /api/projects/:id → details
+
+ /api/projects/:id/update → update info
+
+ /api/projects/:id/members → list roles
+
+ Role model:
+
+Org: Owner, Admin, Member, Viewer
+
+Project: Owner, Admin, Contributor, Viewer
+
+Frontend Tasks
+
+ Org List Page
+
+“Create organization” form
+
+List orgs user belongs to
+
+ Org Detail Page
+
+Show org name, description, logo
+
+Members list with roles
+
+Invite member modal (search by email/username)
+
+ Project Dashboard
+
+List projects in org
+
+Create project modal (name, desc, visibility)
+
+Empty state (“No projects yet”)
+
+ Project Home
+
+Show project overview
+
+Side menu: Feed, Bugs, Tasks, Wiki (placeholders for now)
+
+Testing Tasks
+
+ Unit: org creation rules (name required, unique constraint)
+
+ Integration: invite flow works end-to-end
+
+ E2E:
+
+User creates org → adds project → invites user → new user accepts → sees project
+
+Docs & Edge Cases
+
+ Document invite acceptance/rejection flow
+
+ Edge:
+
+Invite already expired
+
+User already member
+
+Project visibility: private projects not accessible by outsiders
+
+4. Basic Dashboard & Navigation
+Frontend Tasks
+
+ Global navigation sidebar: Orgs → Projects → Settings
+
+ Project switcher (dropdown at top)
+
+ Dashboard empty states (friendly messages)
+
+ Mobile responsiveness (sidebar collapses)
+
+Testing Tasks
+
+ E2E: switching orgs/projects updates content correctly
+
+ UI snapshot tests for empty states
+
+✅ Phase 1 Completion Criteria
+
+ Auth flows: signup, login, logout, email verify, reset password
+
+ Profile update & avatar upload
+
+ Orgs & Projects can be created, joined, switched
+
+ Dashboard shows projects & members
+
+ All flows covered with API + UI tests
+
+ Edge cases handled gracefully (expired invites, invalid tokens, oversized uploads)

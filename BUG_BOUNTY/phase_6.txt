@@ -1,0 +1,273 @@
+Phase 6: Advanced Collaboration & Workflow Features
+
+Includes Tasks, Kanban, Bug Linking, Dashboards, and Advanced Project Views.
+
+6.1 Tasks (Personal & Project-Wide)
+
+✅ Tasks
+
+Frontend
+
+Task creation modal (Title, Description, Priority, Deadline, Tags, Assignee).
+
+Task detail page (checklists, comments, attachments, activity history).
+
+Quick actions → mark complete, change assignee, set due date inline.
+
+Tagging system (Bug, Feature, Enhancement, Blocker).
+
+Filters: by status (Open, In Progress, Done), priority, deadline.
+
+Sorting: by due date, created date, priority, assignee.
+
+Edge cases:
+
+Missing deadline → show “No due date.”
+
+If assignee leaves project, task becomes “Unassigned.”
+
+Overdue tasks turn red in UI.
+
+Backend
+
+POST /projects/{id}/tasks → create task.
+
+GET /projects/{id}/tasks → list tasks.
+
+PATCH /tasks/{id} → update task details.
+
+DELETE /tasks/{id} → delete task.
+
+POST /tasks/{id}/assign → assign user.
+
+POST /tasks/{id}/dependencies → link dependent tasks.
+
+GET /tasks/{id}/history → fetch task lifecycle.
+
+✅ Checklist
+
+ Tasks must be linkable to bugs & discussions.
+
+ Overdue alerts appear in notifications.
+
+ Multiple filters + search implemented.
+
+ Task edit history preserved.
+
+ Unassigned tasks highlighted for admins.
+
+6.2 Kanban Board
+
+✅ Tasks
+
+Frontend
+
+Drag & drop interface for tasks across columns (To Do, In Progress, Done, Blocked).
+
+Customizable columns (users can add “QA Testing” or “Code Review”).
+
+Color-coded by priority.
+
+Task card mini-preview (title, assignee avatar, due date, tags).
+
+Edge cases:
+
+If user doesn’t have edit permissions, board is read-only.
+
+Dragging task outside any column snaps it back.
+
+Bulk move (shift+select multiple tasks).
+
+Backend
+
+GET /projects/{id}/kanban → fetch board data.
+
+POST /projects/{id}/kanban/columns → add custom column.
+
+PATCH /tasks/{id}/status → update status (column).
+
+PATCH /projects/{id}/kanban/order → reorder tasks.
+
+✅ Checklist
+
+ Board updates in real-time across all members (WebSocket).
+
+ Custom columns persist per project.
+
+ Bulk updates supported.
+
+ Tasks remain searchable outside board.
+
+6.3 Bug Linking & Lifecycle
+
+✅ Tasks
+
+Frontend
+
+Every bug can be linked to: a task, chat discussion, commit (future), or file.
+
+Bug detail page shows lifecycle: Reported → Assigned → Fixed → Verified → Closed.
+
+Inline status update (drop-down: Open, In Progress, Fixed, Verified, Reopened, Closed).
+
+Attachments → screenshots, logs.
+
+Comments → for discussions between dev & tester.
+
+Edge cases:
+
+Duplicate bug detection → suggest “similar bug already reported.”
+
+Bugs in “Closed” state cannot be edited, only reopened.
+
+If user removes attachment → leave placeholder “File removed by Alice.”
+
+Backend
+
+POST /projects/{id}/bugs → create bug.
+
+GET /projects/{id}/bugs → list bugs.
+
+PATCH /bugs/{id} → update status/priority.
+
+POST /bugs/{id}/assign → assign user.
+
+POST /bugs/{id}/attachments → upload evidence.
+
+GET /bugs/{id}/history → full bug lifecycle timeline.
+
+POST /ai/bugs/suggest-duplicate → AI duplicate detection (future).
+
+✅ Checklist
+
+ Bugs always tied to a project.
+
+ Lifecycle fully traceable.
+
+ Attachments handled securely.
+
+ Duplicate detection implemented later.
+
+6.4 Project Dashboard (Analytics + Overview)
+
+✅ Tasks
+
+Frontend
+
+Dashboard tab inside each project.
+
+Widgets:
+
+Task completion % (pie chart).
+
+Bug status breakdown (open vs closed).
+
+Member contributions (per-user activity count).
+
+Burndown chart (bugs/tasks inflow vs outflow).
+
+Export option (CSV/PDF).
+
+Edge cases:
+
+Empty projects → show placeholder “No data yet.”
+
+Archived projects → dashboard is frozen.
+
+Users with no permission → see only limited metrics.
+
+Backend
+
+GET /projects/{id}/stats → overall summary.
+
+GET /projects/{id}/burndown → bug/task inflow/outflow.
+
+GET /projects/{id}/members/stats → contributions per member.
+
+GET /projects/{id}/activity → project activity timeline.
+
+GET /projects/{id}/export → export data (CSV/PDF).
+
+✅ Checklist
+
+ All charts dynamic and filterable by date.
+
+ Member contributions visible in leaderboards.
+
+ Export works for both summary and detailed logs.
+
+ Archived projects → dashboard locked.
+
+6.5 Calendar & Timeline View
+
+✅ Tasks
+
+Frontend
+
+Calendar tab for tasks/bugs with deadlines.
+
+Monthly/Weekly/Daily views.
+
+Gantt-style timeline (tasks as bars).
+
+Sync option with Google Calendar/Outlook (future).
+
+Edge cases:
+
+Tasks with no deadline → excluded.
+
+Overlapping tasks → stacked UI.
+
+Past-due tasks highlighted.
+
+Backend
+
+GET /projects/{id}/calendar → events list.
+
+POST /projects/{id}/calendar/sync → integrate external calendar (future).
+
+✅ Checklist
+
+ Calendar interactive (drag task to change deadline).
+
+ Gantt chart shows dependencies.
+
+ Sync with external calendars optional.
+
+6.6 Collaboration Extras
+
+✅ Tasks
+
+Frontend
+
+Mentions in tasks/bugs → notify user.
+
+Reactions on tasks/bugs (“👍”, “🔥”, “✅”).
+
+Comment threads under tasks/bugs.
+
+History tab → show all changes (“Alice changed priority from High → Medium”).
+
+Edge cases:
+
+Deleted comments → leave placeholder.
+
+Mentions of non-members → prompt to invite.
+
+Backend
+
+POST /tasks/{id}/comments → add comment.
+
+GET /tasks/{id}/comments → list comments.
+
+POST /tasks/{id}/react → add reaction.
+
+GET /tasks/{id}/history → fetch all edits.
+
+✅ Checklist
+
+ Comments + reactions unify workflow + social.
+
+ History logs always immutable.
+
+ Mentions notify in real-time.

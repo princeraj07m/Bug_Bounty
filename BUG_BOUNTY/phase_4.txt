@@ -1,0 +1,261 @@
+Phase 4: Project & Bug Management Core Features (Hyper-Detailed)
+
+This phase is the engine of your platform: creating/managing projects, bug lifecycle, assignments, and project history.
+
+4.1 Project Creation & Management
+
+✅ Tasks
+
+Frontend:
+
+Project Creation Modal/Page
+
+Inputs: Project Name, Description, Tags, Visibility (Public/Private), Invite Users (autocomplete search).
+
+UI validation: project name required, description min length, visibility default = private.
+
+“Save & Continue” vs. “Save & Exit.”
+
+Project List Page (My Projects, Joined Projects, Invited Projects).
+
+Project Detail Page (tabs: Feed, Members, Bugs, History, Settings).
+
+Role badges (Owner, Admin, Contributor, Viewer).
+
+UX for private projects → show lock icon everywhere.
+
+Edge case:
+
+Prevent duplicate project names by same owner.
+
+Prevent inviting users twice.
+
+If invitee has blocked inviter → disable invite.
+
+Backend:
+
+POST /projects → create project.
+
+GET /projects?filter=owned/joined → list projects.
+
+GET /projects/{id} → project details with role, permissions, members.
+
+PATCH /projects/{id} → update name/desc/tags.
+
+DELETE /projects/{id} → archive project (soft delete).
+
+Invite endpoints:
+
+POST /projects/{id}/invite
+
+POST /projects/{id}/invite/accept
+
+POST /projects/{id}/invite/reject
+
+Access control:
+
+Only owners can delete/transfer ownership.
+
+Only admins/owners can edit settings.
+
+✅ Checklist
+
+ UI for creating and editing projects.
+
+ Roles & permissions matrix applied.
+
+ Invite flows working with notifications.
+
+ Public project discoverability enabled.
+
+ Proper audit log entry for every project action (create, edit, delete, invite).
+
+4.2 Bug Lifecycle Management
+
+✅ Tasks
+
+Frontend:
+
+Bug Report Modal
+
+Fields: Title, Description, Priority (Low/Med/High/Critical), Screenshot/Video upload, Tags.
+
+Auto-suggest duplicates (search title).
+
+Bug List Page (filter by status, priority, assignee).
+
+Bug Detail Page
+
+Timeline (reported → assigned → in progress → fixed → verified → closed).
+
+Comment thread.
+
+Status update buttons (Assign to Me, In Progress, Fixed, Closed, Reopen).
+
+Badges for priority & status.
+
+Edge cases:
+
+Disallow empty bug title.
+
+Prevent two users from assigning simultaneously (optimistic UI).
+
+Allow reopening closed bugs.
+
+Handle bug attachments (preview vs. download).
+
+Backend:
+
+POST /projects/{id}/bugs → create bug.
+
+GET /projects/{id}/bugs → list all bugs.
+
+GET /bugs/{id} → bug details.
+
+PATCH /bugs/{id} → update fields.
+
+POST /bugs/{id}/assign → assign bug.
+
+POST /bugs/{id}/status → change status.
+
+POST /bugs/{id}/comment → add comment.
+
+POST /bugs/{id}/attachments → upload screenshots/videos.
+
+Automatic history log on every status change.
+
+✅ Checklist
+
+ Bug reporting flow works with validations.
+
+ Status change UI clearly communicates progress.
+
+ Role permissions: Only reporters/admins/assignees can change status.
+
+ Duplicate detection on report submission.
+
+ History timeline visible in bug detail.
+
+4.3 Project Feed
+
+✅ Tasks
+
+Frontend:
+
+Feed page shows project activity (bugs posted, fixes, comments).
+
+Infinite scroll with pagination.
+
+Reactions (Like, Comment, Share).
+
+Sorting (Newest, Oldest, Most Active).
+
+“System generated” events (e.g., “Bob assigned bug #12 to himself”).
+
+Edge cases:
+
+Hide private bug details for viewers with no access.
+
+Ensure “share” works only if project is public.
+
+Auto-refresh feed for real-time updates.
+
+Backend:
+
+GET /projects/{id}/feed → fetch feed events.
+
+POST /feed/{id}/reaction → like/unlike.
+
+POST /feed/{id}/comment → comment on feed post.
+
+Events pipeline (log all actions into feed).
+
+✅ Checklist
+
+ Feed renders real-time updates (via sockets or polling).
+
+ Feed respects privacy of private projects.
+
+ Reaction counters updated consistently.
+
+ Comments nested & editable (with edit history).
+
+ Sorting and filtering works properly.
+
+4.4 Project History & Audit Trail
+
+✅ Tasks
+
+Frontend:
+
+History Tab → list of all events in chronological order.
+
+Filters (By User, By Action Type, By Date).
+
+Event details on click (e.g., “Bug #21 fixed by Bob at 4:45PM”).
+
+Export option → PDF/CSV.
+
+Edge cases:
+
+Prevent export for private projects unless user is admin/owner.
+
+Ensure deleted users still show up in history with “(Deleted User)”.
+
+Backend:
+
+GET /projects/{id}/history → event logs.
+
+GET /bugs/{id}/history → lifecycle history.
+
+Store structured audit logs in immutable table.
+
+Export API: GET /projects/{id}/history/export?format=csv|pdf.
+
+✅ Checklist
+
+ Every action is logged.
+
+ History is tamper-proof (cannot be deleted/edited).
+
+ Export functionality available.
+
+ Role-based visibility applied.
+
+ Includes metadata (timestamp, actor, IP/device info).
+
+4.5 Roles & Permissions
+
+✅ Tasks
+
+Frontend:
+
+Project settings page → assign roles to members.
+
+Role badges visible everywhere (Feed, Member list, Bug detail).
+
+Permissions UI (what actions each role can do).
+
+Edge cases:
+
+Prevent owner from accidentally demoting themselves without assigning new owner.
+
+Prevent multiple role assignments conflict.
+
+Backend:
+
+Role matrix stored per project.
+
+POST /projects/{id}/members/role → update roles.
+
+Role check middleware for every endpoint.
+
+✅ Checklist
+
+ Roles clearly defined: Owner, Admin, Contributor, Viewer.
+
+ Permissions matrix applied consistently.
+
+ Role updates logged in project history.
+
+ UI prevents invalid role changes.

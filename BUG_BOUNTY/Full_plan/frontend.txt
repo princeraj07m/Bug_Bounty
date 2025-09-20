@@ -1,0 +1,589 @@
+1. AUTH & SESSIONS
+
+Normal flow:
+
+Login → store token, open socket, fetch user profile, redirect to Dashboard.
+
+Hidden / edge cases & UI behavior:
+
+Expired access token / refresh fails
+
+UI: show modal “Session expired — please log in again” if refresh fails; keep unsaved form data in localStorage/sessionStorage and restore after login.
+
+Recovery: attempt silent refresh; if fails then redirect to login preserving current route.
+
+Concurrent sessions / session revoke
+
+UI: when session revoked server pushes session:revoked socket event → show top-banner “Signed out on another device” with button “Re-login”.
+
+2FA required/unverified email
+
+UI: after login prompt step-up UI (2FA box). For unverified email show banner until verified; restrict some actions (e.g., creating public projects) until verified.
+
+Password reset link expired
+
+UI: show friendly error with “Resend reset link” option.
+
+SSO flow fails / mismatch
+
+UI: error page with steps — “Try again” / contact support; prefill any info collected.
+
+UX notes:
+
+Protect against CSRF by using secure cookies for tokens if possible; client should not casually store tokens in localStorage unless necessary.
+
+Save unsent forms locally before redirects.
+
+2. ONBOARDING & PROFILE
+
+Normal flow:
+
+On first login show onboarding modal: create avatar, set skills, follow suggested projects.
+
+Hidden / edge cases:
+
+User abandons onboarding mid-flow
+
+UI: Save partial progress to local storage, show “Continue setup” in header.
+
+Avatar upload fails (size/type)
+
+UI: inline error; allow compressed/resize suggestion; show a “Use default avatar” option.
+
+Username collision after signup
+
+UI: suggest alternatives immediately; if a backend uniqueness error arrives show inline suggested handles and a “Try one” button.
+
+Profile visibility changes while someone views it
+
+UI: If viewing a profile and visibility toggled to private (by owner), either hide sensitive sections dynamically or show “This section is now private”.
+
+3. PROJECT CREATION & MEMBERSHIP
+
+Normal flow:
+
+Create project (public/private) → invite members → members accept → project feed accessible.
+
+Hidden / edge cases:
+
+Duplicate name / slug collision
+
+UI: auto-suggest slug; if conflict show friendly “That URL is taken — suggestions”.
+
+Privacy toggle from public → private
+
+UI: show confirmation “Converting to private will remove access for X people. Continue?” and list affected users. If done, immediately prune UI lists and show message to removed users when they attempt access.
+
+Invite deliverability failure (email bounce)
+
+UI: show invite status in members list: Pending / Delivered / Bounced. Offer “Resend invite” and “Copy invite link” fallback.
+
+Invite accepted by someone who already belongs
+
+UI: accept call returns 409/person exists — show toast “You’re already part of this project.”
+
+Large bulk invite (CSV) partial failures
+
+UI: show a per-row result with success/failure reasons and option to retry failed entries.
+
+Permissions edge cases:
+
+If user demoted while editing settings, on save check role; if insufficient permissions, show message and revert UI to non-editable mode.
+
+If owner leaves and no owner exists — trigger ownership transfer UI prompting admins to accept owner role.
+
+4. PROJECT FEED & POSTS
+
+Normal flow:
+
+Compose post (bug/feature/discussion) → optimistic add to feed → server confirms → real-time broadcast.
+
+Hidden / edge cases:
+
+Attachment upload failing after post optimistic add
+
+UI: show post with “attachments pending” state, progress spinner. Allow cancel attachment and save as text-only. On repeated failure, show “Retry upload” button and allow removing attachment.
+
+Mention resolution fails
+
+UI: if @username cannot be resolved at post time (user deleted or changed handle) show a warning and ask to remove or replace mention. Preserve mention text as plain text.
+
+Duplicate post detection (AI suggests)
+
+UI: user sees “Similar posts found” drawer with checkbox to link/merge or proceed anyway. If user merges, present a merge preview and explain consequences (comments consolidated).
+
+Editing post with concurrent update
+
+When user opens edit, fetch latest revision. On save if server returns 409 show diff (side-by-side) and allow merge/overwrite/cancel.
+
+Post deleted while viewing comments
+
+UI: instant removal via socket event; show “This post was deleted” placeholder with link to view deletion reason if available.
+
+Share of private post
+
+UI: if user tries to share outside allowed scope, show "This post is private—cannot share externally" and copy-to-clipboard option for allowed recipients.
+
+UX & accessibility:
+
+Show reaction counts immediately, but animate counts on updates.
+
+Provide keyboard shortcuts for quick create, navigate feed items.
+
+5. BUGS & TASKS (LIFECYCLE & EDGE CASES)
+
+Normal lifecycle:
+
+Create → Assign → In progress → Review → Fixed → Closed → Archived.
+
+Hidden / edge cases and expected UI behavior:
+
+Incomplete bug report
+
+UI: validation prevents submission of minimal fields, but allow flagged “needs more info” for reporters who lack details; provides checklist templates to improve reports.
+
+Simultaneous claim (race condition)
+
+Backend first-come; client receives 409 or conflict event. UI: on conflict show "Another user claimed this" banner, highlight assignee, and offer “Request reassignment” button that opens a dialog to send a polite ping to the assignee.
+
+User marks bug fixed without attachment or commit reference
+
+UI: if project settings require proof, block change and show “Please attach evidence (screenshot or commit link)”. If optional, allow but show "Needs verification" highlighted for QA role.
+
+QA verifies then reopens
+
+UI: show reopen comment and increment a "reopen count" badge on bug card; timeline shows every reopen with reason. Optionally auto-assign back to previous assignee.
+
+Bug merges (duplicates)
+
+UI: merging prompts a modal showing merged items; comments and attachments consolidated; original bug gets status “merged into #X” and link.
+
+Dependency blocking
+
+UI: if Task B depends on Task A, prevent moving B to In Progress when A not Done — show tooltip explaining blocker. Allow admin override with justification text field.
+
+Time tracking & SLA breach
+
+UI: if bug open beyond SLA, highlight in feed and send escalations; show escalation modal and resolution suggestions.
+
+Bulk operations
+
+UI: support selecting many bugs/tasks and performing bulk assignments/close/labeling. For partial failures, show per-item result and allow re-run for failed subset.
+
+Status change by role mismatch
+
+UI: if user attempts to close a bug but lacks permission, show modal describing needed role, with button to “Request close” that notifies admins.
+
+Auto-assign AI suggestion differs from user action
+
+UI: highlight AI suggestion with confidence score and “Apply suggestion” button. If user ignores, log audit noting override.
+
+Conflict & merge:
+
+Always show a diff view for description/steps with options: accept server changes, keep mine, or merge manually.
+
+Provide “Take ownership” with confirmation to avoid accidental steals.
+
+6. ATTACHMENTS & FILES
+
+Common failures & UI strategies:
+
+Large file uploads / interrupted uploads
+
+UI: chunked upload with progress, resume support. On network drop, save upload state and retry automatically when network returns. Show clear retry/cancel buttons.
+
+File too large / disallowed type
+
+UI: explicit validation before upload with helpful hints (max size, allowed types) and an inline “Compress file” suggestion where applicable.
+
+Virus/malware detected
+
+UI: mark file as “Quarantined” and show admin-only option for manual release with reason. Notify uploader of rejection.
+
+File permissions
+
+UI: respect project visibility; if user attempts to view restricted file, show permission denied and "Request access" option.
+
+Version replace conflicts
+
+UI: uploading a new version creates a version history item. When viewing older version, show “You are viewing an older version” and a “Restore this version” button for admins/owners.
+
+Broken thumbnails / preview
+
+UI: fall back to icon + download link. Expose “Open in new tab” and “Download”.
+
+Storage edge cases:
+
+If object storage returns 5xx, show "Upload failed" with retry and allow saving file to local drafts.
+
+7. CHAT (Connections & Unknowns)
+
+Critical hidden situations & UI behavior:
+
+Message to unknown user (not connected)
+
+UI: go to “Requests” inbox — recipient can Accept/Ignore/Block. Sender sees “Message delivered to requests inbox”.
+
+Blocked user messaging
+
+UI: blocked senders get an immediate error “Message cannot be delivered — you are blocked”. Blocked recipients don’t get events and the sender is not notified of reads.
+
+Attachment in chat blocked due to policy
+
+UI: show rejected file with reason, allow re-upload after removal of offending content.
+
+Typing & read receipts lost due to reconnect
+
+UI: avoid misleading indicators; if socket disconnects show a subtitle “Offline — messages will be delivered when you reconnect”.
+
+Group chat member leaves while viewing
+
+UI: on member:left event update member list; if the current user is removed from the group, close chat and show “You’ve been removed from this chat”.
+
+Message edit/delete
+
+UI: show “edited” label. If deleted show “Message deleted” placeholder with details for moderators if needed.
+
+Spam & moderation
+
+UI: allow quick “Report message” action; flagged messages get hidden for most users pending moderation with option to “View once” for context if allowed.
+
+Offline & sync:
+
+Cache last N messages; attempts to send while offline queue and show “pending” state; on reconnect attempt send with idempotency keys.
+
+8. NOTIFICATIONS & DIGESTS
+
+Hidden cases & UI handling:
+
+Notification flood
+
+UI: collapse similar notifications (e.g., 5 people liked your post) into a single grouped notification with expansion.
+
+Delayed push / duplicate delivery
+
+UI: deduplicate on client by notification ID. Show relative timestamp and if delivery failure for push show fallback email option.
+
+User mutes project
+
+UI: muted projects’ notifications suppressed; provide “Unmute” CTA in notification center with reason preview.
+
+Digest generation errors
+
+UI: show “Digest for X failed to generate — view online” with link to raw items.
+
+Unread count mismatch
+
+UI: reconcile with server on focus/refresh, and if discrepancy persists, show sync icon with detail on last sync time and attempts.
+
+9. SEARCH & INDEX LAG
+
+Hidden issues & UI behavior:
+
+Search index eventual consistency
+
+UI: after creating a resource, show “New item created; may take a moment to appear in search” with an option to search “Recent items” (client-side store) as immediate fallback.
+
+Search timeouts
+
+UI: show partial results with “Search timed out — refine filters” and auto-retry button.
+
+Fuzzy matches vs exact
+
+UI: show suggestion line “Did you mean X?” and permit toggling fuzzy/exact search.
+
+10. REAL-TIME (WEBSOCKETS) & INCONSISTENCIES
+
+Edge cases & UI responses:
+
+Socket disconnect/reconnect
+
+UI: show a subtle banner “Reconnecting…”. Queue outgoing actions that require realtime (typing indicators) and reconcile on reconnect.
+
+Event ordering issues
+
+UI: use event versioning/time tokens; if out-of-order event arrives, buffer until missing seq number fetched or request snapshot.
+
+Missed events on reconnect
+
+UI: on reconnect request a delta (since: lastEventId) or full snapshot if gap too large; show loading spinner and prevent user actions that assume stale state until reconciled.
+
+Event flood (thundering herd)
+
+UI: batch update UI with debounce to avoid repaint thrashing. Group similar events into summary (“20 updates in the last minute”).
+
+11. OFFLINE / PWA & BACKGROUND SYNC
+
+Hidden situations & UI strategies:
+
+Composing post offline
+
+UI: allow saving draft and queueing operations. Indicate “Draft – will sync when online”. On sync show sync results and conflict resolution if server state changed.
+
+Large upload offline
+
+UI: block large uploads offline and suggest background upload only for stable connections; provide partial offline attachments via local blob store and resume later.
+
+Conflict after offline edits
+
+UI: show merge conflict dialog with side-by-side diffs and timestamped edits; allow “Apply both” or “Choose server/client”.
+
+Sync failure after multiple retries
+
+UI: show “Sync failed” with options: Retry now, Keep in Drafts, Discard. Offer downloadable export of unsynced payload to prevent data loss.
+
+12. PERMISSIONS & ROLE CHANGES
+
+Hidden situations & UI guidance:
+
+UI stale after role change
+
+UI: when role change detected by socket event, immediately update available actions (disable/enable). If user had an open editor for an action they no longer can perform, show a warning and prevent save.
+
+Attempt to perform action without permission
+
+UI: show modal explaining permission required and show path to request permission (send request to project admin or open permission request form).
+
+Owner departs & race choosing new owner
+
+UI: if auto-assign owner occurs, show banner “Project ownership transferred to X”. If multiple admins try to accept, show consensus UI to pick owner.
+
+13. COMPANY & ORG-LEVEL FLOWS
+
+Hidden cases & UI behavior:
+
+Domain auto-join conflicts
+
+UI: show “Pending approval” for users whose domain matches but admin hasn’t approved. Admin has pending list with Approve / Decline.
+
+Bulk user removal
+
+UI: for bulk removal warn about orphaned projects and auto-reassign ownership; provide “Dry run” preview of impacts.
+
+Org-level compliance export
+
+UI: asynchronous export job with progress and download link; on failure show error and retry option.
+
+14. MODERATION & REPORTS
+
+Hidden cases & UI behavior:
+
+False-positive moderation
+
+UI: users can appeal; appeals queue with status; show “Under review” placeholder on content for regular users but moderators and reporter see full details.
+
+High-volume reports (attack)
+
+UI: rate-limit reporting per reporter and batch moderation actions; for spam spikes show “This discussion is temporarily locked” and allow read-only access.
+
+Moderator action audit
+
+UI: all moderator actions logged and visible to admins with reason; if moderator deletes content, show “Removed for policy violation” indicator (not the content) to standard users.
+
+15. INTEGRATIONS & WEBHOOKS FAILURES
+
+Hidden failures & UI handling:
+
+Integration token expired
+
+UI: show integration tile “Reconnect” with last successful sync date. For automated actions show “Action failed — integration disconnected”.
+
+Webhook delivery failures
+
+UI: in integration settings show list of recent webhook deliveries with status and retry toggle. Allow re-send of failed events.
+
+Conflict between integrated issue tracker and local bug
+
+UI: when syncing, show mapping preview and allow manual mapping if conflict detected. For merges, log cross-system merge events.
+
+16. MARKETPLACE & 3RD-PARTY APPS
+
+Hidden situations:
+
+App installation fails mid-setup
+
+UI: rollback installed components and show detailed error with step to retry. Keep a log for admins to debug.
+
+Permissions requested by app are too broad
+
+UI: show explicit consent dialog listing scopes; user can accept or decline. For declined show “Limited functionality” message.
+
+Uninstall leaves orphaned data
+
+UI: on uninstall present option to keep or delete app data, and list items that would be removed.
+
+17. EXPORT / IMPORT / ARCHIVE
+
+Hidden issues & UI handling:
+
+Partial import failure
+
+UI: import preview with per-row error messages; allow re-import of failed rows only. Provide downloadable failure report.
+
+Archive restore conflicts
+
+UI: when restoring an archived resource that conflicts with existing (e.g., same slug) show options: rename, merge, overwrite.
+
+Export too large / throttled
+
+UI: export triggers background job with progress; provide download link and expiry time; if fails allow retry and partial CSV chunks.
+
+18. ANALYTICS & DASHBOARD (STALENESS & PRIVACY)
+
+Hidden situations:
+
+Data freshness lag
+
+UI: show data timestamp with “last updated X minutes ago”. Offer “Refresh now” to trigger fresh snapshot.
+
+Sensitive data in analytics
+
+UI: anonymize sensitive PII in shared dashboards; show toggle to reveal only to authorized roles.
+
+19. AI FEATURES (UNPREDICTABLE SUGGESTIONS)
+
+Hidden/unsafe outputs and UI safeguards:
+
+Low-confidence suggestions
+
+UI: show confidence score and “not sure” icon; suggestions are non-destructive until user explicitly applies them.
+
+Incorrect duplicate detection
+
+UI: always allow manual override and provide "why suggested" info (which fields matched).
+
+Privacy & data leakage
+
+UI: show data usage policy and allow orgs to opt-out of AI processing for certain projects.
+
+20. ERROR CATEGORIES & UIs
+
+A compact list of generic errors and how to show them:
+
+Validation Error (400)
+
+UI: form-level inline errors, highlight fields, do not clear user input.
+
+Unauthorized (401)
+
+UI: redirect to login with toast “Please sign in to continue”; preserve route for redirect after login.
+
+Forbidden (403)
+
+UI: show modal “You don’t have permission to do that” with “Request access” CTA.
+
+Conflict (409)
+
+UI: open Conflict Modal with diff + options (Keep Server / Keep Mine / Merge).
+
+Not Found (404)
+
+UI: show page-specific friendly 404 with suggestions (search, go to projects).
+
+Rate Limit (429)
+
+UI: inform user to slow down; for bulk ops show per-item throttled results and auto-resume after cooldown.
+
+Server Error (5xx)
+
+UI: global error banner with Retry button and “Report issue” link prefilled with context.
+
+21. TESTING & QA FOCUS AREAS (frontend-specific)
+
+Make test suites for:
+
+Optimistic update rollback scenarios (simulate server errors).
+
+Conflict 409 flows (simulate Versions).
+
+Offline queue: create posts offline and resync with concurrent remote edits.
+
+Large bulk operations and partial success/failure handling.
+
+Real-time reconnect and event replay behavior.
+
+Security checks: XSS attempts in posts/comments; ensure HTML sanitized.
+
+Accessibility tests: keyboard navigation + screen reader flows.
+
+Race conditions: double-clicking create/assign — ensure idempotency.
+
+22. MONITORING, LOGGING & TELEMETRY (frontend)
+
+What to capture and how to show it in ops:
+
+Network errors with endpoint, payload sizes, user id, route context.
+
+Action latency (API roundtrip times) per endpoint.
+
+Queue lengths for offline actions.
+
+Reconnect attempts and socket errors.
+
+Feature flag activations and failed feature loads (integrations).
+
+Expose UI for support:
+
+“Report issue” widget prefilled with console logs + last 50 actions (redact PII).
+
+Admin console for viewing per-user unsynced drafts, queued jobs, and failed webhook deliveries.
+
+23. PERFORMANCE & UX TWEAKS
+
+Hidden/perf cases:
+
+Large feed: virtual scroll and skeleton loaders to avoid layout jank.
+
+Large project member lists: lazy load with server-side search and typeahead.
+
+High-frequency updates: debounce UI updates and group similar updates into a single summary item.
+
+Image-heavy pages: use progressive loading, responsive images, and client-side resizing before upload.
+
+24. ACCESSIBILITY & INTERNATIONALIZATION EDGE CASES
+
+Hidden considerations:
+
+Right-to-left languages adjust layouts/directions across entire app.
+
+Long translated strings break layout — ensure ellipsis and accessible tooltips.
+
+Timezone display mismatches: show both user local and UTC for audits.
+
+Screen reader: dynamic updates (new feed items) should announce via ARIA live regions; ensure not to spam.
+
+25. PRIVACY, DATA RETENTION & GDPR
+
+Hidden policy-driven UI behaviors:
+
+“Right to be forgotten”: user requests trigger soft delete flow with audit of actions taken; UI shows request status.
+
+Data export requests: UI shows progress and provides downloadable archive when ready; if data includes other users’ content, show redaction policy.
+
+Consent toggles for analytics/AI processing with clear opt-out action.
+
+26. SUMMARY CHECKLIST (developer & QA actionable)
+
+For each feature implement and test:
+
+UI states: idle, loading, success, error, optimistic-pending, offline-pending, reconciled.
+
+Event handlers for socket updates, including ordering and missing-event recovery.
+
+Conflict handling UI (409) with diffs & merge tooling.
+
+Upload/resume/cancel flows with progress and local caching.
+
+Permission gating and role-change live updates.
+
+Bulk operation flows with partial failure handling and retry UI.
+
+Moderation flow with appeals and audit display.
+
+Integrations reconnect & error logs.
+
+Export/import job monitoring & partial success handling.
+
+Analytics timestamp and freshness indicators.
+
+Accessibility and i18n edge tests.

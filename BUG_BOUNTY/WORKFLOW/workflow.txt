@@ -1,0 +1,32 @@
+1 > Alice Bob Clara Registers on app    
+
+
+@features
+Alice Logins on app (user now can create project , can search for users, send connection request , there will be a profile tab for each user that shows what project they are working on and their connections and inside working project anyone can see wt problem they fixed publically if project is public and not if private project people can react to these works as social media post (like ,comment, share) count must be shown there on post )
+
+
+users can chat to each other over the app (2 sections of chat one for connected and 1 for unknown prople chat)
+
+
+@workflow
+Alice creates project “Food Delivery App”. (option : public or private )
+
+She invites Bob (developer) and Clara (tester).
+post (user detail to invite)+ get(see the invite ) + post(accept /reject request) 
+
+Clara posts: Bug → “Checkout crashes on UPI payment.”
+post(bug details)
+
+Bob sees it in feed, clicks Assign to me, changes status to In Progress.
+get(all bugs)+ post(accept bug to fix ) + post(status to progress ) 
+
+Bob uploads a fix screenshot, marks it Done.
+post(fix post) 
+
+Clara verifies → adds comment: “Works now ✅.” get removes from feed to project history tab
+get(fix post from bob )+post(comment)
+
+Project history  tab shows timeline of entire bug lifecycle.
+get(all bug post ) + get(bug details) 
+
+2 > A company registers them on app  to use this app for their workflow in their company 

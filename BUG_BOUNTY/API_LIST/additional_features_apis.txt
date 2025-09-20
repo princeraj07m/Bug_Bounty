@@ -1,0 +1,178 @@
+Additional API Categories
+🔍 Search & Discovery
+GET    /search/users                → Advanced user search (filters: skills, location, role)
+GET    /search/projects             → Search projects by tags, company, domain
+GET    /search/bugs                 → Search bugs by status, severity, labels
+GET    /search/tasks                → Search tasks by assignee, priority
+GET    /search/companies            → Search organizations
+GET    /search/files                → Search inside file metadata/content
+
+🏷️ Tags, Labels & Metadata
+POST   /projects/{id}/labels        → Create project label
+GET    /projects/{id}/labels        → List all labels
+PATCH  /projects/{id}/labels/{lid}  → Update label
+DELETE /projects/{id}/labels/{lid}  → Delete label
+
+POST   /bugs/{id}/labels            → Add label to bug
+DELETE /bugs/{id}/labels/{lid}      → Remove label from bug
+
+POST   /tasks/{id}/labels           → Add label to task
+DELETE /tasks/{id}/labels/{lid}     → Remove label from task
+
+POST   /feed/{id}/tags              → Add hashtags to post
+GET    /feed/{id}/tags              → List hashtags
+
+📅 Calendar & Scheduling
+POST   /projects/{id}/calendar/events       → Create event/milestone
+GET    /projects/{id}/calendar/events       → List events
+GET    /projects/{id}/calendar/events/{eid} → Event details
+PATCH  /projects/{id}/calendar/events/{eid} → Update event
+DELETE /projects/{id}/calendar/events/{eid} → Delete event
+
+POST   /tasks/{id}/due-date                 → Set due date
+PATCH  /tasks/{id}/due-date                 → Update due date
+DELETE /tasks/{id}/due-date                 → Remove due date
+
+GET    /calendar/my-events                  → User’s calendar view
+POST   /calendar/invite                     → Send meeting invite
+
+🎯 Goals, Roadmaps & OKRs
+POST   /projects/{id}/roadmap               → Define roadmap
+GET    /projects/{id}/roadmap               → View roadmap
+PATCH  /projects/{id}/roadmap/{rid}         → Update roadmap
+DELETE /projects/{id}/roadmap/{rid}         → Remove roadmap
+
+POST   /projects/{id}/goals                 → Add goal
+GET    /projects/{id}/goals                 → List goals
+PATCH  /projects/{id}/goals/{gid}           → Update goal
+DELETE /projects/{id}/goals/{gid}           → Delete goal
+
+POST   /projects/{id}/milestones            → Create milestone
+GET    /projects/{id}/milestones            → List milestones
+
+POST   /companies/{id}/okr                  → Set company OKR
+GET    /companies/{id}/okr                  → View OKRs
+
+🛠️ Integrations
+POST   /integrations/github/connect
+POST   /integrations/gitlab/connect
+POST   /integrations/slack/connect
+POST   /integrations/figma/connect
+POST   /integrations/drive/connect
+DELETE /integrations/{id}/disconnect
+GET    /integrations                       → List connected integrations
+
+POST   /integrations/webhooks              → Create webhook
+GET    /integrations/webhooks              → List webhooks
+DELETE /integrations/webhooks/{wid}        → Delete webhook
+
+🔐 Security & Privacy
+POST   /auth/2fa/setup                     → Enable 2FA
+DELETE /auth/2fa                           → Disable 2FA
+GET    /auth/sessions                      → List active sessions
+DELETE /auth/sessions/{sid}                → Revoke session
+
+GET    /privacy/settings                   → Get privacy settings
+PATCH  /privacy/settings                   → Update privacy settings
+
+GET    /audit/logs                         → Organization-wide audit logs
+
+🧑‍🤝‍🧑 Teams & Groups
+POST   /projects/{id}/teams                → Create sub-team
+GET    /projects/{id}/teams                → List teams
+GET    /teams/{id}                         → Get team details
+PATCH  /teams/{id}                         → Update team
+DELETE /teams/{id}                         → Delete team
+
+POST   /teams/{id}/members                 → Add member
+GET    /teams/{id}/members                 → List members
+DELETE /teams/{id}/members/{uid}           → Remove member
+
+GET    /teams/{id}/feed                    → Team-specific feed
+
+🏆 Gamification
+GET    /gamification/leaderboard           → Leaderboard (global/project/company)
+GET    /gamification/badges                → List badges
+POST   /gamification/badges                → Grant badge
+GET    /gamification/rewards               → List rewards
+POST   /gamification/rewards/redeem        → Redeem reward
+GET    /gamification/history               → User reward history
+
+📜 Versioning & Change Logs
+GET    /projects/{id}/changelog            → Project changelog
+POST   /projects/{id}/changelog            → Add changelog entry
+
+GET    /bugs/{id}/history/diff             → Bug state diffs
+GET    /tasks/{id}/history/diff            → Task diffs
+GET    /files/{id}/diff                    → Compare file versions
+
+🌎 Localization & Settings
+PATCH  /settings/language                  → Change language
+PATCH  /settings/theme                     → Switch theme
+PATCH  /settings/notifications             → Update notification prefs
+PATCH  /settings/privacy                   → Update privacy prefs
+
+📈 Advanced Analytics
+GET    /analytics/users/engagement         → User engagement metrics
+GET    /analytics/users/retention          → Retention data
+GET    /analytics/bugs/velocity            → Avg bug close time
+GET    /analytics/tasks/burnup             → Burnup chart
+GET    /analytics/feed/reach               → Post reach metrics
+GET    /analytics/company/performance      → Company-level KPIs
+
+🛒 Marketplace
+GET    /marketplace/apps                   → Browse apps
+POST   /marketplace/apps/{id}/install      → Install app
+DELETE /marketplace/apps/{id}/uninstall    → Uninstall app
+
+GET    /marketplace/templates              → Browse templates
+POST   /marketplace/templates/{id}/use     → Apply template
+
+GET    /marketplace/payments/plans         → List plans
+POST   /marketplace/payments/subscribe     → Subscribe
+GET    /marketplace/payments/invoices      → Get invoices
+
+📤 Exports & Imports
+GET    /projects/{id}/export/pdf           → Export project as PDF
+GET    /projects/{id}/export/csv           → Export project as CSV
+POST   /projects/{id}/import               → Import project data (CSV/JSON)
+
+🕵️ Moderation & Reporting
+POST   /report/user/{id}                   → Report user
+POST   /report/post/{id}                   → Report post
+POST   /report/comment/{id}                → Report comment
+GET    /moderation/review                  → Moderator review queue
+PATCH  /moderation/review/{id}/resolve     → Resolve report
+
+🤖 AI & Automation
+POST   /ai/bugs/suggest-duplicate          → Suggest duplicate bug
+POST   /ai/bugs/auto-priority              → Auto-prioritize bug
+POST   /ai/tasks/auto-assign               → Suggest task assignee
+POST   /ai/feed/summary                    → Summarize feed activity
+POST   /ai/chatbot                         → Smart assistant interaction
+
+🧾 Billing & Subscriptions
+GET    /billing/plans                      → List plans
+POST   /billing/subscribe                  → Subscribe to plan
+GET    /billing/invoices                   → List invoices
+GET    /billing/invoices/{id}              → Invoice details
+POST   /billing/payment-methods            → Add payment method
+DELETE /billing/payment-methods/{id}       → Remove payment method
+
+📢 Announcements & Updates
+GET    /announcements                      → Global announcements
+POST   /announcements                      → Create announcement (admin)
+
+GET    /projects/{id}/announcements        → Project announcements
+POST   /projects/{id}/announcements        → Post announcement
+
+GET    /companies/{id}/announcements       → Company announcements
+POST   /companies/{id}/announcements       → Post company announcement
+
+🗄️ Archival
+POST   /projects/{id}/archive              → Archive project
+POST   /projects/{id}/unarchive            → Unarchive project
+POST   /bugs/{id}/archive                  → Archive bug
+POST   /bugs/{id}/unarchive                → Unarchive bug
+POST   /tasks/{id}/archive                 → Archive task
+POST   /tasks/{id}/unarchive               → Unarchive task

@@ -1,0 +1,597 @@
+Backend Master Plan — full coverage for all cases
+Table of contents (quick navigation)
+
+Design principles & primitives
+
+API surface & behavior guarantees
+
+Authentication, session & identity management
+
+Authorization & RBAC / tenancy
+
+Data model, storage, and consistency strategy
+
+Eventing, activity / event store & audit trail
+
+Concurrency, conflicts, and optimistic locking
+
+File storage, attachments, and virus scanning
+
+Real-time subsystem (WebSocket / push events)
+
+Background workers, queues, and job orchestration
+
+Notifications, email, push, digests
+
+Search & indexing (search infra)
+
+Integrations & webhooks (2-way sync)
+
+AI services & processing pipeline
+
+Moderation, reporting, and compliance workflows
+
+Billing, subscriptions & metering
+
+Metrics, logging, tracing & observability
+
+Error handling, retry policies & idempotency
+
+Security hardening & privacy controls
+
+Backup, restore, disaster recovery & DR tests
+
+Data retention, export, GDPR / legal requests
+
+Deployment, CI/CD & environment promotion
+
+Testing strategy (unit, integration, contract, e2e)
+
+Rate limiting, quota, multi-tenant isolation
+
+Performance, scaling & capacity planning
+
+Admin & operator tooling / runbooks
+
+Appendices: events, sample schemas, error codes
+
+1. Design principles & primitives (applies everywhere)
+
+API-first & Contract-driven: Every endpoint must have an OpenAPI spec (request/response schemas + error codes). Codegen clients for frontend and integrations. Backward-compatible versioning strategy (/v1, /v2) for breaking changes.
+
+Idempotency: All non-read endpoints that may be retried must accept an Idempotency-Key header. Server stores key -> response mapping for N minutes/hours.
+
+Event-driven core: Use an event store + pub/sub (event mesh) as the source of truth for activity history, async workflows, and integrations. Persist events immutably.
+
+Separation of concerns: Thin API gateway / BFF (backend-for-frontend) for routing + auth + throttling; microservices or modular monoliths for domain logic.
+
+Reliable background processing: Queues for all side effects (emails, webhooks, push, exports, AI calls).
+
+Observability by default: Structured logs, distributed tracing, metrics, and health checks.
+
+Least privilege & privacy by default: enforce access checks server-side; redact PII from logs unless explicitly required and consented.
+
+2. API surface & behavior guarantees
+
+Semantic HTTP: 2xx success; 4xx client errors; 5xx server errors; include helpful JSON error body { code, message, details? }.
+
+Pagination: Cursor-based pagination for feeds & large lists. Support limit, cursor, and return nextCursor.
+
+Partial responses: Accept fields query param to limit fields.
+
+Bulk operations: Support batch endpoints with per-item statuses in response.
+
+Consistency contract: Most endpoints are read-after-write eventually consistent within seconds for search/index; critical reads (e.g., assignment, permission checks) must read from primary storage or use synchronizing flows.
+
+Rate-limiting feedback: 429 responses include Retry-After header and a human message.
+
+Timeouts: Public APIs should timeout at a reasonable threshold (e.g., 30s). Long-running tasks return job IDs and progress endpoints.
+
+Error codes table: define codes like ERR_VALIDATION, ERR_UNAUTHORIZED, ERR_FORBIDDEN, ERR_CONFLICT, ERR_NOT_FOUND, ERR_RATE_LIMIT, ERR_INTERNAL, and domain-specific ones like ERR_BUG_ALREADY_ASSIGNED, ERR_FILE_QUARANTINED.
+
+3. Authentication, session & identity management
+Core
+
+Support local auth (email/password) and OAuth SSO providers. Use secure hashed passwords (argon2/bcrypt).
+
+Use short-lived JWT access tokens + refresh tokens. Prefer HttpOnly Secure Cookies for tokens if web-only; otherwise secure storage patterns for mobile.
+
+Session store tracks active sessions (device info, IP, last_seen). Expose session management API for user to list/revoke.
+
+2FA flows: TOTP & SMS. 2FA provisioning & recovery with backup codes.
+
+Login protection: rate-limiting, CAPTCHA on repeated failures, notification on suspicious login (new country/IP).
+
+Token revocation: maintain a revocation list (e.g., Redis) for compromised tokens; emit session:revoked events via websocket.
+
+Edge cases & UI interactions (backend responsibilities)
+
+Silent refresh flow: accept refresh token, reissue access token. On refresh failure revoke session.
+
+Concurrent refresh: ensure refresh token single-use; rotate tokens and store old token for short window to prevent race conditions.
+
+Graceful logout: POST /auth/logout invalidates refresh token & session entry and emits session:revoked.
+
+Forgot password: create time-limited secure token, store hashed token, send email with link; enforce single-use and expiry.
+
+4. Authorization & RBAC / tenancy
+Basics
+
+RBAC model with hierarchical roles: global roles (superadmin), org/company roles (admin/manager/staff), project roles (owner/admin/member/viewer).
+
+Permission matrix stored in DB or a policy engine (e.g., OPA) for complex rules.
+
+Multi-tenancy: tenant (company) id scoping for company data; support both single-tenant and multi-tenant modes. Project-level tenancy: each project belongs to a tenant or public domain.
+
+Enforcement
+
+Every API should check (userId + projectId/tenantId) -> allowed? before processing. Deny early and return 403.
+
+Cache permission lookups for performance but invalidate on role change events.
+
+Edge cases
+
+Role change during action: actions in progress should re-check permissions at commit time; if insufficient, abort and return 403 with reason.
+
+Owner deletion: if owner removed, workflow to automatically assign new owner (prefer admin) or mark project in limbo and require admin resolution.
+
+Cross-tenant request: strict reject except for public resources; logs should include tenant mismatch details.
+
+5. Data model, storage, and consistency strategy
+Primary stores
+
+Use relational DB (Postgres) for core entities (users, projects, memberships, posts, comments, bugs, tasks, file metadata). Strong schema, FK constraints, transactions for invariants.
+
+Use NoSQL / document DB (e.g., DynamoDB, Mongo) for flexible semi-structured things like notifications, preferences, and some analytics if needed.
+
+Use Event Store (append-only log) for activity events.
+
+Use Search index (Elasticsearch / OpenSearch) for feeds, search and faceted queries.
+
+Data modeling rules
+
+Keep canonical identifiers as UUIDs (public) and incrementals for internal indexing if needed.
+
+Normalize core relational data; store denormalized materialized views in read-optimized tables or caches for feed rendering (e.g., project_feed_cache table).
+
+Use JSONB for flexible fields (preferences, settings) but index key paths for frequent queries.
+
+Transactions & invariants
+
+Use DB transactions for multi-row critical operations: e.g., assign bug -> create assignment event -> update bug status; commit all together.
+
+For long-running multi-step operations (e.g., import, bulk operations), use sagas/compensating transactions (see background jobs).
+
+Archival & soft deletes
+
+Soft-delete via deleted_at field; maintain is_archived for archived items. Actual physical deletion only after retention period and admin action.
+
+6. Eventing, activity / event store & audit trail
+Event model
+
+Every important change emits an immutable event stored in event store: { eventId, type, actorId, targetType, targetId, payload, createdAt, version }.
+
+Events are the single source for activity timeline & audit exports.
+
+Subsystems using events
+
+Feed / timeline generation consumes events.
+
+Notifications are produced from events (event -> notification worker -> push).
+
+Integrations and webhooks subscribe to event topics.
+
+Consistency & ordering
+
+Ensure ordered event sequences per aggregate (e.g., per bugId sequence numbers) to avoid out-of-order application.
+
+Use event version hashing to detect missing sequences; consumers can request snapshot if gap too large.
+
+Event retention & archival
+
+Retain events in hot store for N months (configurable), archive to cold storage (S3 with Parquet/JSON) for long-term compliance.
+
+Audit
+
+For every write operation, store an audit entry: {who, when, operation, oldValue (or delta), newValue}. Make audit queryable by time range and entity.
+
+7. Concurrency, conflicts, and optimistic locking
+Strategy
+
+Use optimistic locking for entity updates: include version or etag in entity row. UPDATE ... WHERE id = $1 AND version = $v -> if affected rows = 0 return 409 with latest state.
+
+Frontend must include If-Match: etag or version in update requests. Backend returns 409 with currentVersion and diff.
+
+For high contention ops (assignments, claiming), prefer database transactions or SELECT ... FOR UPDATE with short locks, or use a compare-and-swap in Redis for very hot keys.
+
+Conflict resolution UI contract
+
+On 409 return diff, lastModifiedBy, lastModifiedAt, and a suggested merge hint. Provide endpoints to attempt server-side merge.
+
+Sagas & compensation
+
+For operations spanning multiple services (e.g., create project + provision integrations + create default boards + invite), implement sagas managed by a coordinator: either orchestrator (coordinator service triggers steps) or choreography via events. For failure, run compensating actions.
+
+8. File storage, attachments, and virus scanning
+Storage
+
+Store files in cloud object storage (S3/GCS/Azure Blob). Store metadata & ACL in DB.
+
+Use signed URLs for direct client uploads (presigned POST/PUT) or proxy if additional validation required.
+
+Upload flow
+
+Option 1: client upload to S3 via pre-signed URL; client notifies backend POST /files with metadata and storage key -> backend verifies checksums and creates DB record.
+
+Option 2: client streams via backend for smaller files.
+
+Chunked uploads & resumability
+
+Support multipart upload APIs (uploadId + parts) and reassemble on backend.
+
+Store chunk progress & allow resume if failure occurs.
+
+Virus scanning & content policy
+
+After upload, run async virus/malware scanning (ClamAV or cloud scanning service). If flagged, set state quarantined. Notify uploader and admins.
+
+Maintain audit trail of who uploaded, scanned result, and actions.
+
+Permissions
+
+Enforce file ACLs per project / tenant before returning signed URLs or serving downloads. Files in private projects require signed URLs with short expiry.
+
+Versioning
+
+New uploads for same logical file create new version records. Store previousVersionId, allow diffing for text files, and allow restore.
+
+9. Real-time subsystem (WebSocket / push events)
+Design
+
+Central realtime gateway (Socket.io / native WebSocket) that handles authentication and routes events. Backend publishes events to message broker (e.g., Redis Pub/Sub, Kafka), real-time servers subscribe and forward relevant user-specific events.
+
+Event routing & filtering
+
+Use room/topic model: user rooms user:{id}, project rooms project:{id}, team rooms team:{id}. Authorize ephemeral subscriptions at connect time and on join.
+
+Guarantees & reconnection
+
+Provide event sequence numbers; client tracks lastEventId and on reconnect requests GET /events?since=lastEventId for missed events. If gap too large serve a snapshot.
+
+Buffer recent events for short window in cache for quick replay.
+
+Load & scaling
+
+Stateless real-time nodes behind a load balancer; use sticky sessions or token-based mapping; horizontal scale over topics.
+
+Failure modes & mitigation
+
+Network partitions: ensure clients can operate in offline mode and reconcile via event replay. Throttle event floods and apply debounce on UI consumers.
+
+10. Background workers, queues, and job orchestration
+Queue system
+
+Use robust queue service: SQS / RabbitMQ / Kafka depending on needs. Prefer SQS + Lambda / ECS worker model for horizontal scale or Kafka for high throughput.
+
+Separate queues by type and priority: emails, push, webhooks, ai-jobs, exports, file-processing, cleanup.
+
+Job behavior
+
+Jobs must be idempotent. Use idempotency keys, dedupe stores, or job dedupe patterns.
+
+Use dead-letter queues (DLQ) for failed jobs after N retries; alert ops and store failure context for manual inspection.
+
+Long-running jobs
+
+Exports, imports, AI analysis should be background jobs started via API returning jobId. Provide GET /jobs/{jobId} to poll status. Consider WebSocket notifications on completion.
+
+Sagas & orchestration
+
+Implement saga orchestration for multi-step flows (e.g., create project -> provision resources -> invite -> send emails). If step fails, run compensating actions (delete partial resources, revoke invites).
+
+Failure & retry policy
+
+Exponential backoff with jitter for transient errors. For permanent errors, mark job failed and escalate.
+
+11. Notifications, email, push, digests
+Notification pipeline
+
+Event -> transform to notifications -> enqueue into notifications queue -> deliver via channels.
+
+Channels
+
+In-app (real-time), email, mobile push (FCM/APNs). Maintain preferences per user for channels and types.
+
+Digest generation
+
+Worker aggregates events per user per time window (daily/weekly). Implement aggregation rules to collapse similar events. Retry if digest generation fails; maintain last-sent timestamp.
+
+Delivery guarantees
+
+Best-effort for email/push with retry and DLQ. For critical alerts (security events), attempt multiple channels.
+
+Bounce & unsubscribe handling
+
+Track bounced emails and mark email as invalid or soft-bounce count for suppression. Provide opt-out and honor unsubscribes.
+
+12. Search & indexing (search infra)
+Indexing strategy
+
+Use a search index (Elasticsearch/OpenSearch) for text search, faceted queries, and ranking. Index users, projects, posts, bugs, tasks, files (metadata + extracted text).
+
+Keep the index eventually consistent: changes push to an indexing queue (via events) and worker updates the index.
+
+Full-text & annotation
+
+Store mention tokens / normalized tags to support fast filtering. Use language analyzers for multi-language support.
+
+Reindex & recovery
+
+Provide idempotent reindex endpoint per-entity and bulk reindex job. For index rebuilds, run a background job with bulk indexing and health checks.
+
+Edge cases
+
+Search index lag: APIs should return direct DB results if immediate visibility is required (e.g., just-created resource). Frontend should expect slight delay and present “recently created” quick path.
+
+13. Integrations & webhooks (2-way sync)
+Connectors
+
+OAuth-based connectors to GitHub/GitLab/Slack/Drive/Figma. Store tokens securely (encrypted at rest).
+
+Http webhooks for outbound events; maintain delivery logs and retry with exponential backoff.
+
+Two-way sync
+
+For GitHub/Jira integration: map external issue -> internal bug links. Maintain mapping table and sync timestamps. Resolve conflicts by last-writer-wins or manual mapping according to business rules.
+
+Security
+
+Validate incoming webhooks using HMAC signatures. Rate-limit to prevent storming.
+
+Failure & reconciliation
+
+On repeated webhook failures mark integration as disconnected and notify admins. Provide a manual resync endpoint.
+
+14. AI services & processing pipeline
+Architecture
+
+AI tasks run as separate services or managed inference clusters. Use async job queue for inference requests (e.g., dedupe check, priority suggestion, summarization).
+
+Maintain model input provenance (hashes) and results with confidence scores.
+
+Privacy & opt-out
+
+Provide org-level opt-out for AI processing of project data. Mask or anonymize PII before sending to models if required.
+
+Offline & slow responses
+
+AI jobs are background tasks; UI receives suggestions when ready. Cache results for reuse.
+
+Safety
+
+Validate AI outputs before automated application; require explicit user confirmation for actions like auto-assign or close.
+
+15. Moderation, reporting, and compliance workflows
+Report ingestion
+
+Reports create triage tickets (DB record) consumed by moderation queue. Include reporter, target link, reason, optional attachments.
+
+Moderation actions
+
+Actions: hide content, warn user, suspend account. Each action writes audit logs and triggers notification of outcome.
+
+Appeals & audit
+
+Appeals create escalation workflows; store appeal state and actions. Moderation action history available to admins and auditors.
+
+Automation
+
+Use ML to surface likely abusive content; auto-flag for moderator review but never auto-delete without human confirmation (configurable for high-confidence matches within org policies).
+
+Legal hold & compliance
+
+Provide “legal hold” mechanism to prevent deletion of content while preserving retention for legal requests.
+
+16. Billing, subscriptions & metering
+Billing model
+
+Tiered plans per account/company; track usage metrics (active users, API calls, storage used, AI credits).
+
+Integrate payment provider (Stripe/PayPal). Maintain invoices, subscriptions, trial periods.
+
+Quotas & enforcement
+
+Enforce per-tenant quotas: API rate limits, storage, worker concurrency. Graceful degraded experience if limit exceeded: read-only mode for non-critical features, or block new resource creation with clear message.
+
+Metering
+
+Count events for billing (e.g., AI job minutes). Store usage records for reconciliation.
+
+17. Metrics, logging, tracing & observability
+Metrics
+
+Expose application metrics: request rates, latencies, error rates, queue depths, job success/failure counts, user activity metrics.
+
+Instrument critical business events (bugs created, assignments, closures).
+
+Logging
+
+Structured logs (JSON) with correlation ids. Log levels controlled by environment.
+
+Avoid logging PII; when required, redact or store separately with restricted access.
+
+Tracing
+
+Distributed tracing for cross-service flows using OpenTelemetry. Trace id propagated across HTTP + messaging + background jobs.
+
+Dashboards & alerts
+
+Dashboards for SRE: 99th percentile latencies, error budgets, queue lengths, DLQ size, database CPU/memory, storage fills.
+
+Alerts for threshold breaches and outages routed to pager / ops channel.
+
+18. Error handling, retry policies & idempotency
+Error taxonomy
+
+Distinguish transient vs permanent errors.
+
+For transient: retry with exponential backoff and jitter (max retries defined per job).
+
+For permanent: place in DLQ and alert.
+
+Idempotency keys
+
+For every client-side retryable action (create post, assignments, uploads), accept Idempotency-Key header and return same response if already processed.
+
+Persist keys with result, TTL configurable.
+
+Circuit breakers & bulkheading
+
+Protect external systems (email provider, AI provider) with circuit breakers. On failures degrade gracefully and fallback (e.g., queue tasks for retry).
+
+Client feedback
+
+Return rich error payloads { code, message, retryable, idempotencyKey, serverTime } and use HTTP Retry-After for scheduled retries.
+
+19. Security hardening & privacy controls
+Basic security
+
+Enforce TLS everywhere. HSTS. Secure cookies. CSP headers.
+
+Strong password policy & 2FA support.
+
+Secrets & key management
+
+Store secrets in a vault (AWS Secrets Manager / HashiCorp Vault). Rotate keys regularly.
+
+Encryption at rest for sensitive PII and file encryption for attachments.
+
+Access control
+
+Principle of least privilege in services and DB roles.
+
+Audit admin actions (who changed roles, removed users, deleted data).
+
+Penetration testing
+
+Regular pentests and vulnerability scanning. Apply security patches quickly.
+
+PII & GDPR
+
+Provide endpoints for data export / erasure. Anonymize logs, and implement consent capture for analytics & AI.
+
+20. Backup, restore, disaster recovery & DR tests
+Backups
+
+Regular backups for primary DB (incremental + full). Store backups in immutable, versioned cold storage for retention policy compliance.
+
+Restore drills
+
+Regular restore drills with documented steps and time-to-restore objectives. Test entire app restore (DB + files + index + event store).
+
+Disaster recovery
+
+Have RTO/RPO defined. Architect cross-region replication for critical services; test failover routing and DNS changes.
+
+Recovery of event store & indexes
+
+Rebuild search index from event store and DB on restore. Have automation scripts to bootstrap services after restore.
+
+21. Data retention, export, GDPR / legal requests
+Retention policies
+
+Configurable retention per tenant. Soft-deletion and eventual hard-delete after retention window.
+
+For audit and legal hold, support keeping copies regardless of deletion request until hold removed.
+
+Export & erasure
+
+Implement GET /export job for full data export (user/project) containing structured JSON, CSV; include attachments as downloadable bundle.
+
+Erasure flow: mark data for erasure, cascade deletion, anonymize where required; produce audit of erased items.
+
+Compliance logs
+
+Keep logs of export/erasure requests and admin actions for legal audit.
+
+22. Deployment, CI/CD & environment promotion
+Pipelines
+
+CI runs unit tests, lint, static analysis, container builds. CD deploys to staging and runs integration tests including automated e2e; gated promotion to production.
+
+Use blue/green or canary deployments with health checks before traffic shift.
+
+Feature flags
+
+Integrate feature flags for incremental rollout and quick rollback. Keep default state off for new features.
+
+Secrets & config per-env
+
+Use env-specific config via vaults; no secrets in repo.
+
+23. Testing strategy (unit, integration, contract, e2e)
+
+Unit tests for services and domain logic.
+
+Integration tests for DB interactions (use testcontainers or ephemeral DB).
+
+Contract tests for API (consumer-driven contracts like Pact between frontend and backend).
+
+End-to-end tests that cover main user journeys (auth, project CRUD, bug lifecycle).
+
+Chaos tests: simulate worker failures, queue delays, and partial outages.
+
+Load tests for critical endpoints: feeds, bug create, search index, websocket connections.
+
+24. Rate limiting, quota, multi-tenant isolation
+Rate limiting
+
+Per-user and per-tenant rate limits with burst allowance.
+
+Expose X-RateLimit-* headers and helpful messages.
+
+Multi-tenant isolation
+
+Logical separation by tenantId; per-tenant config and quotas. Consider dedicated resources for very large tenants.
+
+Data encryption and access policies per tenant.
+
+Abuse detection
+
+Monitor unusual patterns: many failed logins, bulk reports, mass invites; auto-throttle or flag for review.
+
+25. Performance, scaling & capacity planning
+Horizontal scaling
+
+APIs stateless; autoscale web/app nodes. Use connection pools for DB and caches.
+
+Workers horizontally scalable. Use partitioning for Kafka topics or SQS sharding for throughput.
+
+Caching
+
+Use Redis for hot caches: session cache, permission cache, feed cache (materialized), rate-limiting state.
+
+Cache-invalidation: event-driven invalidation when underlying data changes.
+
+Database scaling
+
+Read replicas for heavy read traffic. Use partitioning and proper indexes for large tables.
+
+Monitor and shard if single DB hits limits (per-tenant sharding possible).
+
+Capacity planning
+
+Model expected events/day, average post size, AI job CPU/GPU time, storage growth, and plan capacity with headroom.
+
+26. Admin & operator tooling / runbooks
+Admin UI
+
+Admin console for moderation queue, failed jobs, DLQ viewer, integration status, tenant usage, and billing actions.
+
+Runbooks
+
+Document step-by-step runbooks: how to respond to service degradation, restore DB from backup, rotate keys, recover dead-letter jobs, and elevate incidents.
+
+On-call
+
+On-call rotation with escalation trees. Pager alerts for high-severity incidents. Post-mortem after incidents and a continuous improvement loop.

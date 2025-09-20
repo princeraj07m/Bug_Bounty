@@ -1,0 +1,264 @@
+Phase 2: Social Layer (Connections, Feed, Posts, Comments)
+1. Connections (Social Graph)
+Backend Tasks
+
+ /api/connections/request → send connection request
+
+Check: not already connected, not already pending
+
+Save in DB (status: pending)
+
+Notify recipient
+
+ /api/connections/:id/accept
+
+Change status → connected
+
+Notify both users
+
+ /api/connections/:id/reject
+
+Remove request / mark rejected
+
+ /api/connections/:id/cancel → cancel outgoing request
+
+ /api/connections/pending → list requests user has to respond to
+
+ /api/connections → list all active connections
+
+ /api/connections/:id/delete → remove an existing connection
+
+ Database design:
+
+Table connections: requesterId, recipientId, status, timestamps
+
+Frontend Tasks
+
+ Connections Page
+
+Tab: “My Connections” → show list
+
+Tab: “Pending Requests” → show accept/reject buttons
+
+Tab: “Sent Requests” → allow cancel
+
+ Profile Page (Other Users)
+
+Button: “Connect” → send request
+
+If pending: “Cancel Request”
+
+If connected: “Remove Connection”
+
+ Notifications Integration
+
+“User X sent you a request”
+
+“User X accepted your request”
+
+ Empty States
+
+“No connections yet”
+
+“No pending requests”
+
+Testing
+
+ Backend: cannot send duplicate requests
+
+ Backend: accept works only if request exists
+
+ UI: Connect button changes state dynamically
+
+ E2E: User A → send request → User B sees → accepts → both see connection
+
+Edge Cases
+
+ User tries to connect with self
+
+ User blocks → connection auto removed
+
+ Deleted user connections auto-cleaned
+
+2. Posts & Feed
+Backend Tasks
+
+ /api/feed/global → fetch global feed (friends + projects user is in)
+
+ /api/feed/project/:id → fetch project-specific feed
+
+ /api/feed POST → create new post (text, media, link preview)
+
+ /api/feed/:id GET → get single post details
+
+ /api/feed/:id PATCH → edit post
+
+ /api/feed/:id DELETE → delete post
+
+ Reactions:
+
+/api/feed/:id/react → add (like, ❤️, 👍)
+
+/api/feed/:id/react DELETE → remove
+
+/api/feed/:id/reactions → list
+
+ Sharing & Pinning
+
+/api/feed/:id/share → reshare post
+
+/api/feed/:id/pin → pin/unpin post to profile
+
+Frontend Tasks
+
+ Global Feed Page
+
+Infinite scroll / pagination
+
+Post composer (text, media upload, links)
+
+Post card component (author, time, text, media, reactions, share, pin)
+
+ Project Feed Page
+
+Similar to global feed but scoped to project
+
+ Reactions UI
+
+Hover → reaction picker
+
+Show total count + list of reactors
+
+ Sharing
+
+“Share to my feed” modal
+
+Show “original post by X”
+
+ Pinning
+
+Pin to top of user’s profile page
+
+Testing
+
+ Backend: validate post length, media type
+
+ UI: post composer prevents empty post
+
+ E2E: User creates → appears in feed → another reacts → both see update
+
+Edge Cases
+
+ Post deleted → reaction/comment cascade delete
+
+ Pinned post removed → unpin automatically
+
+ Media upload fails mid-post → rollback
+
+3. Comments
+Backend Tasks
+
+ /api/feed/:postId/comments POST → add comment
+
+ /api/feed/:postId/comments GET → list comments (paginated)
+
+ /api/comments/:id PATCH → edit comment
+
+ /api/comments/:id DELETE → delete comment
+
+ Reactions: /api/comments/:id/react POST/DELETE
+
+ History: /api/comments/:id/history → edit log
+
+Frontend Tasks
+
+ Comment thread under each post
+
+Inline form (add comment)
+
+Nested replies (optional v1 or v2)
+
+Show edit/delete if user owns it
+
+ Reactions on comments (mini-like)
+
+ Show “edited” label with tooltip for edit history
+
+Testing
+
+ Backend: cannot comment on non-existent post
+
+ UI: comment box disabled if not logged in
+
+ E2E: user comments → another reacts → first sees notification
+
+Edge Cases
+
+ Deleted user’s comments → anonymize (e.g., “Deleted User”)
+
+ Long comments → collapse/expand
+
+ Spam prevention (rate limit, profanity filter optional)
+
+4. Notifications
+Backend Tasks
+
+ /api/notifications → list all
+
+ /api/notifications/:id/read → mark as read
+
+ /api/notifications/read-all → mark all
+
+ Types:
+
+Connection request
+
+Connection accepted
+
+Post reaction
+
+Comment
+
+Project invite
+
+Frontend Tasks
+
+ Notification bell in header
+
+Dropdown: last 10 notifications
+
+Link to “All Notifications” page
+
+ Notification list
+
+Read/unread states
+
+Mark all as read button
+
+ Inline toasts/snackbars for real-time events
+
+Testing
+
+ Backend: only recipient sees notification
+
+ UI: clicking notification redirects to correct entity (post, profile, etc.)
+
+Edge Cases
+
+ Notification deleted entity (post removed) → “This item no longer exists”
+
+ Very high volume → batch pagination
+
+✅ Phase 2 Completion Criteria
+
+ Users can connect (request, accept, reject, remove)
+
+ Feed working (global + project scope)
+
+ Posts can be created, edited, deleted, reacted, pinned, shared
+
+ Comments fully functional with reactions + edit history
+
+ Notifications system in place (list, mark read, toasts)
+
+ Edge cases handled: deleted content, expired invites, empty feeds

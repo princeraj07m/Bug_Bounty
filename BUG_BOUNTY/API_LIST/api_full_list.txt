@@ -1,0 +1,152 @@
+👤 Users & Authentication
+POST   /auth/register          → Register new user
+POST   /auth/login             → User login
+POST   /auth/logout            → Logout
+POST   /auth/refresh           → Refresh JWT / session
+POST   /auth/forgot-password   → Request reset link
+POST   /auth/reset-password    → Reset password
+POST   /auth/verify-email      → Verify email token
+POST   /auth/verify-2fa        → Verify two-factor code
+
+GET    /users                  → List/search users
+GET    /users/{id}             → Get user profile
+PATCH  /users/{id}             → Update user profile
+DELETE /users/{id}             → Deactivate/delete account
+
+POST   /users/{id}/block       → Block user
+DELETE /users/{id}/block       → Unblock user
+GET    /users/{id}/activity    → Get user activity history
+GET    /users/{id}/projects    → List projects a user belongs to
+GET    /users/{id}/connections → List user connections
+
+🤝 Connections (Social Graph)
+POST   /connections/request          → Send connection request
+POST   /connections/{id}/accept      → Accept request
+POST   /connections/{id}/reject      → Reject request
+POST   /connections/{id}/cancel      → Cancel sent request
+GET    /connections/pending          → List pending requests
+GET    /connections                  → List all connections
+DELETE /connections/{id}             → Remove a connection
+
+🏗️ Projects
+POST   /projects                      → Create project
+GET    /projects                      → List/search projects
+GET    /projects/{id}                 → Get project details
+PATCH  /projects/{id}                 → Update project
+DELETE /projects/{id}                 → Delete project
+
+POST   /projects/{id}/invite          → Invite user
+GET    /projects/{id}/invites         → List invites
+POST   /projects/{id}/invites/{iid}/accept → Accept invite
+POST   /projects/{id}/invites/{iid}/reject → Reject invite
+
+GET    /projects/{id}/members         → List members
+PATCH  /projects/{id}/members/{uid}   → Update member role
+DELETE /projects/{id}/members/{uid}   → Remove member
+
+GET    /projects/{id}/feed            → Project feed
+POST   /projects/{id}/feed            → Create feed post
+
+📰 Posts & Feed
+GET    /feed/global                   → User’s global feed
+GET    /feed/project/{id}             → Project-specific feed
+POST   /feed                          → Create post
+GET    /feed/{postId}                 → Get post details
+PATCH  /feed/{postId}                 → Edit post
+DELETE /feed/{postId}                 → Delete post
+
+POST   /feed/{postId}/react           → React to post
+DELETE /feed/{postId}/react           → Remove reaction
+GET    /feed/{postId}/reactions       → List reactions
+
+POST   /feed/{postId}/share           → Share post
+POST   /feed/{postId}/pin             → Pin post
+DELETE /feed/{postId}/pin             → Unpin post
+
+💬 Comments
+POST   /feed/{postId}/comments        → Add comment
+GET    /feed/{postId}/comments        → List comments
+PATCH  /comments/{id}                 → Edit comment
+DELETE /comments/{id}                 → Delete comment
+
+POST   /comments/{id}/react           → React to comment
+DELETE /comments/{id}/react           → Remove reaction
+GET    /comments/{id}/history         → Comment edit history
+
+🐞 Bugs & Tasks
+POST   /projects/{id}/bugs            → Create bug
+GET    /projects/{id}/bugs            → List bugs
+GET    /bugs/{id}                     → Bug details
+PATCH  /bugs/{id}                     → Update bug (status, priority, etc.)
+DELETE /bugs/{id}                     → Delete bug
+
+POST   /bugs/{id}/assign              → Assign to user
+POST   /bugs/{id}/unassign            → Unassign user
+POST   /bugs/{id}/close               → Close bug
+POST   /bugs/{id}/reopen              → Reopen bug
+POST   /bugs/{id}/attachments         → Upload attachment
+GET    /bugs/{id}/history             → Get bug timeline
+
+POST   /projects/{id}/tasks           → Create task
+GET    /projects/{id}/tasks           → List tasks
+GET    /tasks/{id}                    → Task details
+PATCH  /tasks/{id}                    → Update task
+DELETE /tasks/{id}                    → Delete task
+
+POST   /tasks/{id}/assign             → Assign to user
+POST   /tasks/{id}/dependencies       → Add dependencies
+GET    /tasks/{id}/history            → Task timeline
+
+📂 Files & Attachments
+POST   /files/upload                  → Upload file
+GET    /files/{id}                    → Download/view file
+DELETE /files/{id}                    → Delete file
+GET    /files/{id}/history            → File version history
+
+🔔 Notifications
+GET    /notifications                 → List notifications
+PATCH  /notifications/{id}/read       → Mark notification as read
+PATCH  /notifications/read-all        → Mark all as read
+DELETE /notifications/{id}            → Dismiss notification
+
+💬 Chat & Messaging
+POST   /chats/{userId}                → Start chat with user
+GET    /chats                         → List user’s chats
+GET    /chats/{chatId}/messages       → Get messages
+POST   /chats/{chatId}/messages       → Send message
+PATCH  /chats/{chatId}/messages/{id}  → Edit message
+DELETE /chats/{chatId}/messages/{id}  → Delete message
+
+POST   /chats/{chatId}/files          → Send file in chat
+POST   /chats/{chatId}/block          → Block user in chat
+
+📊 Analytics & Dashboard
+GET    /projects/{id}/stats           → Project summary stats
+GET    /projects/{id}/burndown        → Bug inflow/outflow chart
+GET    /projects/{id}/activity        → Project activity timeline
+GET    /projects/{id}/members/stats   → Member contribution stats
+GET    /companies/{id}/stats          → Company-level dashboard
+
+🧭 History & Audit
+GET    /projects/{id}/history         → Project-wide history
+GET    /users/{id}/history            → User activity history
+GET    /bugs/{id}/history             → Bug lifecycle
+GET    /tasks/{id}/history            → Task lifecycle
+GET    /feed/{id}/history             → Post history
+GET    /files/{id}/history            → File version history
+
+🔒 Permissions & Roles
+GET    /projects/{id}/roles           → List project roles
+PATCH  /projects/{id}/roles/{uid}     → Update member role
+GET    /companies/{id}/roles          → List company roles
+PATCH  /companies/{id}/roles/{uid}    → Update employee role
+
+
+🚀 Advanced APIs
+GET    /projects/{id}/kanban          → Kanban board data
+GET    /projects/{id}/calendar        → Calendar view
+POST   /ai/bugs/suggest-duplicate     → AI duplicate bug detection
+POST   /ai/tasks/auto-assign          → AI task assignment suggestion
+POST   /gamification/rewards          → Grant badges/points
+GET    /projects/{id}/export          → Export project data (PDF/CSV)
+

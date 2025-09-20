@@ -1,0 +1,355 @@
+Phase 5: Chat & Messaging (Hyper-Detailed)
+
+This phase covers direct messaging, group chats, project-specific discussions, notifications, and hidden cases. It must feel like a smooth “Slack + WhatsApp” hybrid, tightly integrated with project workflows.
+
+5.1 Core Chat Infrastructure
+
+✅ Tasks
+
+Frontend
+
+Chat Page (2 tabs → Connections & Unknowns/Requests).
+
+Left sidebar → list of chats (user name, last message, unread badge, status indicator).
+
+Right pane → active chat window.
+
+Typing indicator (“Bob is typing…”).
+
+Message input box → support text, emoji picker, file attachments, code snippets, audio messages.
+
+Read receipts (✓ sent, ✓✓ delivered, ✓✓ blue delivered+seen).
+
+User presence → Online/Offline/Idle.
+
+Edge cases:
+
+Prevent sending empty messages.
+
+Handle large messages (truncate in preview).
+
+Show placeholder avatars for users without profile pictures.
+
+Handle blocked users (disable send).
+
+Backend
+
+POST /chat/{userId}/message → send message.
+
+GET /chat/{userId} → fetch conversation (with pagination).
+
+POST /chat/{userId}/read → mark as read.
+
+GET /chat/contacts → fetch recent chat list.
+
+Realtime: WebSocket/SignalR channel for live delivery.
+
+Store metadata (sent, delivered, read timestamps).
+
+Persist typing indicators & presence updates.
+
+✅ Checklist
+
+ Chat UI responsive (mobile + desktop).
+
+ Optimistic UI (message appears instantly, retries on fail).
+
+ Read receipts work reliably.
+
+ Blocked users cannot send messages.
+
+ All messages time-stamped & sorted consistently.
+
+5.2 Chat Requests & Unknowns
+
+✅ Tasks
+
+Frontend
+
+Separate “Requests” section for chats from non-connections.
+
+UI → Accept / Reject / Block.
+
+Highlight pending requests count in sidebar.
+
+Edge cases:
+
+If request is ignored, chat disappears after 30 days.
+
+If accepted → moves into Connections tab.
+
+If blocked → permanently hidden.
+
+Backend
+
+POST /chat/{userId}/request → initiate chat request.
+
+POST /chat/{userId}/request/accept
+
+POST /chat/{userId}/request/reject
+
+POST /chat/{userId}/block
+
+GET /chat/requests → pending requests.
+
+✅ Checklist
+
+ Clear separation between known and unknown users.
+
+ Users get notification when request received.
+
+ Blocked users cannot retry sending.
+
+ Old ignored requests auto-cleaned.
+
+5.3 Project-Specific Chat
+
+✅ Tasks
+
+Frontend
+
+Inside project → “Chat” tab.
+
+Threaded discussions (like Slack threads).
+
+Mention users with @username.
+
+Bug-linked messages (e.g., “Discussion on Bug #21”).
+
+Pinned messages at top.
+
+Edge cases:
+
+If project is private, only members can see.
+
+If user is removed from project, lock chat history.
+
+If project is archived, chat is read-only.
+
+Backend
+
+POST /projects/{id}/chat/message → send project message.
+
+GET /projects/{id}/chat → fetch project chat history.
+
+POST /projects/{id}/chat/pin → pin message.
+
+GET /projects/{id}/chat/threads/{threadId} → fetch threaded discussion.
+
+✅ Checklist
+
+ Chats tied to projects, not personal inbox.
+
+ Mentions generate notifications.
+
+ Threads keep bug discussions clean.
+
+ Role-based access enforced.
+
+ Archived projects show read-only chat.
+
+5.4 Media & Attachments
+
+✅ Tasks
+
+Frontend
+
+Upload button in chat (files, screenshots, audio, video).
+
+Preview inline for images, audio player, video player.
+
+File size limit UI validation.
+
+Progress bar for upload.
+
+Edge cases:
+
+Handle failed upload with retry.
+
+Large files → compress before sending.
+
+Virus/malware scan before download (backend).
+
+Backend
+
+POST /chat/{chatId}/attachments → upload attachment.
+
+Store in CDN/S3-like storage.
+
+GET /chat/{chatId}/attachments/{id} → fetch securely (signed URL).
+
+Virus scanning + type validation.
+
+✅ Checklist
+
+ Inline previews for common media types.
+
+ Secure URLs (time-limited access).
+
+ Storage quota per user/project.
+
+ Retry mechanism for failed uploads.
+
+5.5 Group Chats
+
+✅ Tasks
+
+Frontend
+
+Create Group modal (Name, Description, Members).
+
+Group chat UI → show group avatar, name, participant list.
+
+Admins can: rename, change avatar, add/remove members.
+
+Notifications → “Bob added Clara to the group.”
+
+Edge cases:
+
+If last admin leaves, assign admin role automatically.
+
+If user leaves group, they can’t rejoin without invite.
+
+Group mute option.
+
+Backend
+
+POST /groups → create group.
+
+GET /groups/{id} → group details.
+
+POST /groups/{id}/message → send group message.
+
+POST /groups/{id}/members → add/remove members.
+
+PATCH /groups/{id} → update name/avatar.
+
+DELETE /groups/{id} → delete group.
+
+✅ Checklist
+
+ Groups visible in chat sidebar.
+
+ Admin actions logged.
+
+ Group mute/unmute implemented.
+
+ Auto-assign admin when needed.
+
+5.6 Notifications & Indicators
+
+✅ Tasks
+
+Frontend
+
+Global notification bell (new messages, mentions, reactions).
+
+Badge counters on chat sidebar.
+
+Sound & push notifications.
+
+Typing indicator UI.
+
+Edge cases:
+
+Silent mode → notifications suppressed.
+
+Muted chats show no badges.
+
+Backend
+
+GET /notifications → fetch list.
+
+POST /notifications/mark-read.
+
+WebSocket events for real-time alerts.
+
+✅ Checklist
+
+ Notifications synced across devices.
+
+ Badge counts always accurate.
+
+ Muted chats do not trigger alerts.
+
+ Typing indicators real-time.
+
+5.7 Search & History
+
+✅ Tasks
+
+Frontend
+
+Search bar in chat → search by keyword, user, file.
+
+Advanced filters: by date, by sender, by attachment type.
+
+Export conversation to PDF/CSV.
+
+Edge cases:
+
+Handle search in large histories efficiently.
+
+Deleted messages still leave “This message was deleted” placeholder.
+
+Backend
+
+GET /chat/search?query=...
+
+GET /chat/{id}/export?format=pdf|csv.
+
+✅ Checklist
+
+ Search works across personal, group, and project chats.
+
+ Deleted messages handled gracefully.
+
+ Export permissions checked.
+
+5.8 Security & Privacy
+
+✅ Tasks
+
+Frontend
+
+Block/Unblock users option.
+
+Report message (abuse/spam).
+
+Encryption badge (show “secured” label for E2E chats if enabled).
+
+Backend
+
+Store chats encrypted at rest.
+
+Support optional E2E encryption (phase 2).
+
+Abuse reporting system.
+
+POST /chat/{id}/report → file abuse report.
+
+✅ Checklist
+
+ Blocked users cannot see or message.
+
+ Report flow creates audit entry.
+
+ Encryption applied consistently.
+
+🔥 With this, Phase 5 covers:
+
+Direct 1:1 chats
+
+Requests/Unknowns
+
+Project chats
+
+Groups
+
+Media attachments
+
+Notifications
+
+Search/history
+
+Security/privacy

@@ -1,0 +1,38 @@
+Detailed Feature Exploration Prompt
+
+"I want you to fully break down the feature: [insert feature name here].
+Give me the maximum possible detail about how it will work inside a social collaboration + project feed application (like a mix of GitHub, Trello, Slack, and Facebook).
+
+Include the following sections in your explanation (expand each to extreme detail):
+
+Feature Definition → What exactly this feature does in the context of the app.
+
+User Stories → Step-by-step real-world flows of how different users (Alice, Bob, Clara, Company Admins, etc.) will interact with this feature. Provide multiple variations of flows, not just one.
+
+Sub-features / Options → Every small variation of the feature (e.g., for Bug Reporting → severity, priority, attachments, tags).
+
+Data Schema / Fields → All the attributes that will need to be stored for this feature, with examples.
+
+History Tracking → How every change related to this feature will be logged (who, when, what changed).
+
+Notifications & Visibility → Who gets notified, what triggers notifications, and where the update appears (feed, email, push, dashboard).
+
+Permissions & Roles → Which types of users can create, view, edit, delete, or manage this feature (owners, admins, members, viewers, external users).
+
+Edge Cases → At least 20+ “what if” scenarios, including errors, conflicts, unusual situations, misuse, and recovery flows.
+
+Integrations / Future Extensions → How this feature could later connect with other modules (e.g., bug reporting linked to chat, or company dashboards).
+
+Examples & Mock Scenarios → Concrete, narrated examples with timestamps (like a real activity log) that show the feature in action.
+
+Make the explanation very detailed (like a functional requirements bible). Assume I want to build an enterprise-grade system, so don’t simplify — go as deep as possible."
+
+
+//Example Usage
+
+If you want to get details for “User Registration”, you would ask:
+
+"I want you to fully break down the feature: User Registration.
+Give me maximum detail about how it will work inside a social collaboration + project feed application (like a mix of GitHub, Trello, Slack, and Facebook).
+
+Include: Feature Definition, User Stories, Sub-features, Data Schema, History Tracking, Notifications, Permissions, Edge Cases, Integrations, Examples. Make it very detailed like a requirements bible."

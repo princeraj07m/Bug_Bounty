@@ -1,0 +1,332 @@
+Phase 7: Files, Documents & Knowledge Base (Hyper-Detailed)
+7.1 File Storage & Attachments
+
+✅ Tasks
+
+Frontend
+
+File Manager UI (per project):
+
+Folders & subfolders (tree view).
+
+File cards → show name, type icon, size, uploader, uploaded date.
+
+Search bar → by file name, type, uploader.
+
+Upload Flow:
+
+Drag & Drop + File Picker.
+
+Progress bar for uploads.
+
+Multiple file uploads simultaneously.
+
+Inline previews → images, videos, PDFs, code files.
+
+File Actions:
+
+Download.
+
+Rename.
+
+Delete.
+
+Share link (with permissions).
+
+Edge cases:
+
+Upload interrupted → retry option.
+
+File size exceeds limit → show error.
+
+Non-supported format → show generic icon.
+
+Deleted file → placeholder “File removed by Alice.”
+
+Backend
+
+POST /files/upload → upload file.
+
+GET /files/{id} → view/download file.
+
+DELETE /files/{id} → delete file.
+
+PATCH /files/{id} → rename/move file.
+
+GET /files/search → search project files.
+
+Storage integration (S3, GCP, Azure).
+
+Virus/malware scan pipeline.
+
+Signed URLs for secure access.
+
+✅ Checklist
+
+ Support for folders + nested hierarchy.
+
+ Preview for common formats (image, video, PDF, markdown, code).
+
+ Secure downloads with signed URLs.
+
+ Retry for interrupted uploads.
+
+ Deleted files leave audit trail.
+
+7.2 File Versioning
+
+✅ Tasks
+
+Frontend
+
+File detail sidebar → version history list.
+
+Each version shows → uploader, timestamp, comment (optional “what changed”).
+
+Option to download old version.
+
+Option to restore an old version → becomes the latest.
+
+Edge cases:
+
+Restored version adds new version entry (not overwrite).
+
+Show “Current” label on latest version.
+
+Backend
+
+POST /files/{id}/version → upload new version.
+
+GET /files/{id}/history → list versions.
+
+POST /files/{id}/restore/{versionId} → restore version.
+
+✅ Checklist
+
+ Every version immutable.
+
+ Restore never deletes history.
+
+ Versions carry metadata (who uploaded, when, why).
+
+7.3 Collaborative Documents (Wiki-style)
+
+✅ Tasks
+
+Frontend
+
+Project Wiki Tab:
+
+WYSIWYG + Markdown editor.
+
+Document tree → sections, pages, sub-pages.
+
+Search bar → across all wiki pages.
+
+Inline media embedding (images, videos, code snippets).
+
+Editing Flow:
+
+Real-time collaborative editing (like Google Docs).
+
+Auto-save draft.
+
+Edit history + rollback.
+
+Permissions:
+
+Project admins → create/edit/delete.
+
+Members → view/edit (based on role).
+
+Public projects → optional “public wiki” visible to all logged-in users.
+
+Edge cases:
+
+Two people editing → merge conflicts resolved in real time.
+
+Deleted pages → move to “Trash” before permanent deletion.
+
+Backend
+
+POST /projects/{id}/wiki → create page.
+
+GET /projects/{id}/wiki → list wiki pages.
+
+GET /wiki/{id} → fetch page.
+
+PATCH /wiki/{id} → update page.
+
+DELETE /wiki/{id} → delete page.
+
+GET /wiki/{id}/history → edit history.
+
+✅ Checklist
+
+ Rich editor supports Markdown + formatting.
+
+ Real-time editing with presence indicators.
+
+ History + rollback always possible.
+
+ Permissions applied per page/project.
+
+7.4 Linking Files & Docs to Workflows
+
+✅ Tasks
+
+Frontend
+
+Ability to link files/docs to → tasks, bugs, chat, or wiki pages.
+
+Inline previews in related items.
+
+Example: “Bug #212 → Attached Screenshot.png.”
+
+Example: “Task → Linked design doc (Wiki Page #10).”
+
+Hover preview → quick view without leaving page.
+
+Edge cases:
+
+Deleted file still shows placeholder in linked tasks.
+
+Renamed files → update references automatically.
+
+Backend
+
+POST /tasks/{id}/files → attach file to task.
+
+POST /bugs/{id}/files → attach file to bug.
+
+POST /wiki/{id}/files → attach file to wiki page.
+
+✅ Checklist
+
+ Linking works for all modules (bugs, tasks, chat, wiki).
+
+ References auto-update on rename.
+
+ Deleted files remain referenced but marked unavailable.
+
+7.5 Permissions & Security
+
+✅ Tasks
+
+Frontend
+
+File access control modal:
+
+Who can view, edit, delete.
+
+Share links (public/private).
+
+Permissions options:
+
+Project-level defaults.
+
+File-level overrides.
+
+Expiring links (“Valid until 7 days”).
+
+Edge cases:
+
+Non-member tries link → “Access Denied.”
+
+Expired link → “This link has expired.”
+
+Backend
+
+PATCH /files/{id}/permissions → update permissions.
+
+POST /files/{id}/share-link → generate temporary link.
+
+✅ Checklist
+
+ Role-based permissions enforced everywhere.
+
+ Expiring links secured with tokens.
+
+ File-level overrides respected.
+
+7.6 Knowledge Base & Search
+
+✅ Tasks
+
+Frontend
+
+Unified search bar for → files, wiki pages, tasks, bugs.
+
+Smart suggestions: “Did you mean…?”
+
+Categorized results (Files | Wiki | Tasks | Bugs).
+
+Highlight search matches in preview.
+
+Edge cases:
+
+Misspellings → fuzzy search.
+
+Deleted items → hidden unless “include archived” checked.
+
+Backend
+
+GET /search?query=... → global search endpoint.
+
+ElasticSearch or vector embeddings for semantic search (future).
+
+✅ Checklist
+
+ Search covers all project assets.
+
+ Fuzzy + semantic matching supported.
+
+ Archived/deleted items filterable.
+
+7.7 Audit & History Logs
+
+✅ Tasks
+
+Frontend
+
+File detail view → “History” tab.
+
+Show → created, renamed, moved, deleted, version changes.
+
+User activity logs: “Alice uploaded File.png at 10:22 AM.”
+
+Edge cases:
+
+File restored from trash → entry in history.
+
+Bulk uploads → grouped logs.
+
+Backend
+
+GET /files/{id}/history → file activity history.
+
+GET /projects/{id}/history/files → project-wide file history.
+
+✅ Checklist
+
+ History immutable.
+
+ Restorations logged.
+
+ Project-wide file activity visible to admins.
+
+🔥 With Phase 7, your app now supports:
+
+File storage with previews, folders, search.
+
+Versioning with restore capability.
+
+Collaborative Docs / Wiki with real-time editing.
+
+Workflow linking (tasks, bugs, chat).
+
+Role-based permissions & expiring share links.
+
+Knowledge base search (files + docs + tasks).
+
+Audit trails for compliance & history.
